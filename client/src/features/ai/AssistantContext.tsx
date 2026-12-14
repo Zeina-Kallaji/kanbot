@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-interface AssistantActions {
+export interface AssistantActions {
   openAssistant: () => void;
   openGenerateTodos: () => void;
   openPlanSprint: () => void;
