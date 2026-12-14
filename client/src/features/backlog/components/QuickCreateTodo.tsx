@@ -1,6 +1,6 @@
 // client/src/features/backlog/components/QuickCreateTodo.tsx
 
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 
 import {
   InputAdornment,
@@ -13,14 +13,18 @@ import type { KeyboardEvent } from 'react';
 interface QuickCreateTodoProps {
   onCreate: (title: string) => Promise<void>;
   isCreating?: boolean;
+  /** Lets the parent focus the input (e.g. from the empty state). */
+  ref?: Ref<HTMLInputElement>;
 }
 
 export default function QuickCreateTodo({
   onCreate,
   isCreating = false,
+  ref,
 }: QuickCreateTodoProps) {
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
 
   async function handleCreate() {
     const trimmedTitle = title.trim();
