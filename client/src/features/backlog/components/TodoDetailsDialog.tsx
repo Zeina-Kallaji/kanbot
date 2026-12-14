@@ -8,16 +8,19 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Stack,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { DeleteOutlineRounded } from '@mui/icons-material';
+import { formatDistanceToNow, parseISO } from 'date-fns';
 import ConfirmDialog from '../../../components/ConfirmDialog';
+import DialogHeader from '../../../components/DialogHeader';
+import { PriorityIcon, TypeBadge, TypeIcon } from '../../../components/TodoLabels';
 import { FormChipsField, FormSelect, FormTextField } from '../../../components/form/FormFields';
 import { applyServerErrors } from '../../../lib/forms';
-import { TODO_STATUS_LABELS } from '../../../lib/labels';
+import { PRIORITY_LABELS, TODO_STATUS_LABELS, TYPE_LABELS } from '../../../lib/labels';
 import {
   STORY_POINTS,
   TODO_PRIORITIES,
@@ -54,11 +57,32 @@ interface TodoDetailsDialogProps {
   isDeleting?: boolean;
 }
 
-const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+const STATUS_COLORS = {
+  todo: 'text.disabled',
+  in_progress: 'primary.main',
+  in_review: 'warning.main',
+  done: 'success.main',
+} as const;
 
-const TYPE_OPTIONS = TODO_TYPES.map((type) => ({ value: type, label: capitalize(type) }));
-const STATUS_OPTIONS = TODO_STATUSES.map((status) => ({ value: status, label: TODO_STATUS_LABELS[status] }));
-const PRIORITY_OPTIONS = TODO_PRIORITIES.map((priority) => ({ value: priority, label: capitalize(priority) }));
+const TYPE_OPTIONS = TODO_TYPES.map((type) => ({ value: type, label: TYPE_LABELS[type], icon: <TypeIcon type={type} /> }));
+const STATUS_OPTIONS = TODO_STATUSES.map((status) => ({
+  value: status,
+  label: TODO_STATUS_LABELS[status],
+  icon: <Box sx={{ width: 8, height: 8, mx: '5px', borderRadius: '50%', bgcolor: STATUS_COLORS[status] }} />,
+}));
+const PRIORITY_OPTIONS = [...TODO_PRIORITIES].reverse().map((priority) => ({
+  value: priority,
+  label: PRIORITY_LABELS[priority],
+  icon: <PriorityIcon priority={priority} />,
+}));
+
+function timeAgo(iso: string): string {
+  try {
+    return formatDistanceToNow(parseISO(iso), { addSuffix: true });
+  } catch {
+    return '';
+  }
+}
 const POINT_OPTIONS = [
   { value: '', label: 'No points' },
   ...STORY_POINTS.map((points) => ({ value: String(points), label: String(points) })),
@@ -84,6 +108,7 @@ function TodoDetailsForm({
   const theme = useTheme();
   // Phones get a full-screen sheet: the form has 9 fields.
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const twoColumns = useMediaQuery(theme.breakpoints.up('md'));
   const [confirm, setConfirm] = useState<'discard' | 'delete' | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -137,68 +162,108 @@ function TodoDetailsForm({
 
   return (
     <>
-      <Dialog open onClose={requestClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
-        <Box component="form" noValidate onSubmit={submit} sx={{ display: 'contents' }}>
-          <DialogTitle sx={{ fontWeight: 700 }}>
-            Todo Details
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-              {todo.key}
-            </Typography>
-          </DialogTitle>
+      <Dialog open onClose={requestClose} fullWidth maxWidth="md" fullScreen={fullScreen}>
+        <Box
+          component="form"
+          noValidate
+          onSubmit={submit}
+          onKeyDown={(event) => {
+            // Ctrl/Cmd + Enter saves from anywhere in the form.
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && isDirty && !busy) {
+              event.preventDefault();
+              void submit();
+            }
+          }}
+          sx={{ display: 'contents' }}
+        >
+          <DialogHeader
+            leading={<TypeBadge type={todo.type} />}
+            title={todo.key}
+            subtitle={`Created ${timeAgo(todo.createdAt)} · updated ${timeAgo(todo.updatedAt)}`}
+            onClose={requestClose}
+            disabled={busy}
+          />
 
-          <DialogContent dividers>
-            <Stack spacing={2.5} sx={{ pt: 1 }}>
+          <DialogContent sx={{ p: 0, display: 'flex', flexDirection: twoColumns ? 'row' : 'column', mt: -2 }}>
+            <Stack spacing={2.5} sx={{ flex: 1, minWidth: 0, p: 3 }}>
               {serverError && <Alert severity="error">{serverError}</Alert>}
-              <FormTextField control={control} name="title" label="Title" fullWidth required disabled={busy} />
+              <FormTextField
+                control={control}
+                name="title"
+                label="Title"
+                fullWidth
+                required
+                disabled={busy}
+                slotProps={{ htmlInput: { style: { fontSize: '1rem', fontWeight: 600 } } }}
+              />
               <FormTextField
                 control={control}
                 name="description"
                 label="Description"
                 fullWidth
                 multiline
-                minRows={3}
+                minRows={twoColumns ? 10 : 4}
+                placeholder="Add details, acceptance criteria, links..."
+
                 disabled={busy}
               />
-              <FormSelect control={control} name="type" label="Type" options={TYPE_OPTIONS} disabled={busy} />
+            </Stack>
+            <Stack
+              component="aside"
+              aria-label="Todo properties"
+              spacing={2}
+              sx={{
+                width: { md: 300 },
+                flexShrink: 0,
+                p: 3,
+                bgcolor: 'custom.surfaceSecondary',
+                borderLeft: { md: '1px solid' },
+                borderTop: { xs: '1px solid', md: 0 },
+                borderColor: 'divider',
+              }}
+            >
               <FormSelect control={control} name="status" label="Status" options={STATUS_OPTIONS} disabled={busy} />
               <FormSelect control={control} name="priority" label="Priority" options={PRIORITY_OPTIONS} disabled={busy} />
-              <FormSelect control={control} name="storyPoints" label="Story Points" options={POINT_OPTIONS} disabled={busy} />
+              <FormSelect control={control} name="type" label="Type" options={TYPE_OPTIONS} disabled={busy} />
+              <FormSelect control={control} name="storyPoints" label="Story points" options={POINT_OPTIONS} disabled={busy} />
+              <FormSelect control={control} name="sprintId" label="Sprint" options={sprintOptions} disabled={busy} />
+              <FormTextField control={control} name="dueDate" label="Due date" type="date" fullWidth disabled={busy} />
               <FormChipsField
                 control={control}
                 name="labels"
                 label="Labels"
                 suggestions={labelSuggestions}
-                helperText="Press Enter or a comma to add a label."
+                helperText="Press Enter or a comma to add."
                 maxLength={MAX_LABEL_LENGTH}
                 disabled={busy}
               />
-              <FormTextField
-                control={control}
-                name="dueDate"
-                label="Due Date"
-                type="date"
-                fullWidth
-                disabled={busy}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-              <FormSelect control={control} name="sprintId" label="Sprint" options={sprintOptions} disabled={busy} />
             </Stack>
           </DialogContent>
 
-          <DialogActions sx={{ p: 2, justifyContent: 'space-between' }}>
+          <DialogActions sx={{ justifyContent: 'space-between' }}>
             {onDelete ? (
-              <Button color="error" onClick={() => setConfirm('delete')} disabled={busy}>
+              <Button
+                color="error"
+                startIcon={<DeleteOutlineRounded />}
+                onClick={() => setConfirm('delete')}
+                disabled={busy}
+              >
                 Delete
               </Button>
             ) : (
               <span />
             )}
-            <Stack direction="row" spacing={1} sx={{ '& .MuiButton-root': { whiteSpace: 'nowrap' } }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}>
+              {isDirty && (
+                <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' }, mr: 1 }} aria-live="polite">
+                  Unsaved changes
+                </Typography>
+              )}
               <Button onClick={requestClose} disabled={busy}>
                 Cancel
               </Button>
-              <Button type="submit" variant="contained" disabled={busy || !isDirty}>
-                {isSaving || isSubmitting ? 'Saving...' : 'Save changes'}
+              <Button type="submit" variant="contained" disabled={!isDirty} loading={isSaving || isSubmitting}>
+                Save changes
               </Button>
             </Stack>
           </DialogActions>
@@ -208,8 +273,9 @@ function TodoDetailsForm({
       <ConfirmDialog
         open={confirm === 'discard'}
         title="Discard changes?"
-        description="You have unsaved changes. Are you sure you want to discard them?"
+        description="Your edits to this todo will be lost."
         confirmText="Discard changes"
+        cancelText="Keep editing"
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           setConfirm(null);
@@ -219,8 +285,8 @@ function TodoDetailsForm({
       <ConfirmDialog
         open={confirm === 'delete'}
         title="Delete todo?"
-        description={`Are you sure you want to delete "${todo.title}"? This action cannot be undone.`}
-        confirmText="Delete"
+        description={`"${todo.title}" will be deleted. This cannot be undone.`}
+        confirmText="Delete todo"
         loading={isDeleting}
         onClose={() => setConfirm(null)}
         onConfirm={() => void handleDelete()}

@@ -5,12 +5,12 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Stack,
   Typography,
 } from '@mui/material';
 import { ReplayOutlined } from '@mui/icons-material';
 import type { SprintSummary } from '../../../types/api';
+import DialogHeader from '../../../components/DialogHeader';
 import SprintSummaryContent from '../../sprints/components/SprintSummaryContent';
 
 interface SprintSummaryDialogProps {
@@ -34,9 +34,9 @@ export default function SprintSummaryDialog({
 }: SprintSummaryDialogProps) {
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontWeight: 700 }}>{sprintName} summary</DialogTitle>
+      <DialogHeader title={`${sprintName} summary`} subtitle="Written by the AI assistant. Review before sharing." onClose={onClose} />
       <DialogContent>
-        <Stack spacing={1.5} sx={{ pt: 1 }}>
+        <Stack spacing={1.5}>
           {isPending && (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }} role="status">
               <CircularProgress size={20} />
@@ -58,12 +58,8 @@ export default function SprintSummaryDialog({
           {(summary || !isPending) && <SprintSummaryContent summary={summary} />}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ p: 2, justifyContent: 'space-between' }}>
-        <Button
-          startIcon={isPending ? <CircularProgress size={16} /> : <ReplayOutlined />}
-          onClick={onRegenerate}
-          disabled={isPending}
-        >
+      <DialogActions sx={{ justifyContent: 'space-between' }}>
+        <Button variant="outlined" startIcon={<ReplayOutlined />} onClick={onRegenerate} loading={isPending} loadingPosition="start">
           {summary ? 'Regenerate' : 'Generate'}
         </Button>
         <Button onClick={onClose}>Close</Button>

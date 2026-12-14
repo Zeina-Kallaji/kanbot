@@ -5,7 +5,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Divider,
   FormControlLabel,
   FormControl,
@@ -18,6 +17,7 @@ import {
   Typography,
 } from '@mui/material';
 import type { CompleteSprintRequest, Sprint } from '../../types/api';
+import DialogHeader from '../../components/DialogHeader';
 
 interface CompleteSprintDialogProps {
   open: boolean;
@@ -59,15 +59,22 @@ export default function CompleteSprintDialog({
       open={open}
       onClose={isSaving ? undefined : onClose}
       fullWidth
-      maxWidth="xs"
+      maxWidth="sm"
     >
-      <DialogTitle sx={{ fontWeight: 700 }}>Complete {sprint.name}?</DialogTitle>
+      <DialogHeader
+        title={`Complete ${sprint.name}`}
+        subtitle={`${sprint.stats.doneTodos} done · ${unfinishedCount} unfinished`}
+        onClose={onClose}
+        disabled={isSaving}
+      />
       <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
+        <Stack spacing={2.5}>
           {error && <Alert severity="error">{error}</Alert>}
-          <Typography color="text.secondary">
-            {sprint.stats.doneTodos} done · {unfinishedCount} unfinished
-          </Typography>
+          {unfinishedCount === 0 && (
+            <Typography variant="body2" sx={{ color: 'text.primary' }}>
+              Every todo is done. Nice work.
+            </Typography>
+          )}
           {unfinishedCount > 0 && (
             <FormControl fullWidth>
               <InputLabel id="unfinished-todos-label">
@@ -106,15 +113,10 @@ export default function CompleteSprintDialog({
           </FormControl>
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
+      <DialogActions>
         <Button onClick={onClose} disabled={isSaving}>Cancel</Button>
-        <Button
-          color="primary"
-          variant="contained"
-          onClick={() => void handleSubmit()}
-          disabled={isSaving}
-        >
-          {isSaving ? 'Completing...' : 'Complete sprint'}
+        <Button variant="contained" onClick={() => void handleSubmit()} loading={isSaving}>
+          Complete sprint
         </Button>
       </DialogActions>
     </Dialog>

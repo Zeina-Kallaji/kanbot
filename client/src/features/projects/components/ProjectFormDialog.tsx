@@ -9,9 +9,8 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
-  Typography,
 } from '@mui/material';
+import DialogHeader from '../../../components/DialogHeader';
 import type { ProjectWithStats } from '../../../types/api';
 import { useCreateProject } from '../../../hooks/projects/useCreateProject';
 import { useUpdateProject } from '../../../hooks/projects/useUpdateProject';
@@ -89,9 +88,14 @@ function ProjectForm({ project, onClose, createMutation, updateMutation }: Proje
 
   return (
     <form onSubmit={submit} noValidate>
-      <DialogTitle>{isEditing ? 'Edit Project' : 'Create New Project'}</DialogTitle>
+      <DialogHeader
+        title={isEditing ? 'Edit project' : 'Create project'}
+        subtitle={isEditing ? 'Update the name, key or description.' : 'A project holds your backlog, sprints and board.'}
+        onClose={onClose}
+        disabled={isSubmitting}
+      />
       <DialogContent>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 1 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {serverError && (
             <Alert severity="error" onClose={() => setServerError(null)}>
               {serverError}
@@ -100,30 +104,28 @@ function ProjectForm({ project, onClose, createMutation, updateMutation }: Proje
           <FormTextField
             control={control}
             name="name"
-            label="Project Name"
+            label="Project name"
+            placeholder="e.g. Mobile App"
             required
             fullWidth
             autoFocus
             disabled={isSubmitting}
             slotProps={{ htmlInput: { maxLength: 80 } }}
           />
-          <Box>
-            <FormTextField
-              control={control}
-              name="key"
-              label="Project Key"
-              fullWidth
-              disabled={isSubmitting}
-              helperText="Auto-generated if empty (2-6 letters)"
-              placeholder={isEditing ? project?.key : 'e.g., KAN'}
-              slotProps={{ htmlInput: { maxLength: 6, style: { textTransform: 'uppercase' } } }}
-            />
-            {isEditing && (
-              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 0.5, px: 1 }}>
-                Changing the key does not change existing todo keys
-              </Typography>
-            )}
-          </Box>
+          <FormTextField
+            control={control}
+            name="key"
+            label="Project key (optional)"
+            fullWidth
+            disabled={isSubmitting}
+            helperText={
+              isEditing
+                ? '2–6 letters. Existing todo keys keep their old prefix.'
+                : '2–6 letters, used in todo keys like KAN-12. Generated if empty.'
+            }
+            placeholder={isEditing ? project?.key : 'e.g. KAN'}
+            slotProps={{ htmlInput: { maxLength: 6, style: { textTransform: 'uppercase' } } }}
+          />
           <FormTextField
             control={control}
             name="description"
@@ -138,12 +140,12 @@ function ProjectForm({ project, onClose, createMutation, updateMutation }: Proje
           />
         </Box>
       </DialogContent>
-      <DialogActions sx={{ p: 3, pt: 2 }}>
+      <DialogActions>
         <Button onClick={onClose} disabled={isSubmitting}>
           Cancel
         </Button>
-        <Button type="submit" variant="contained" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Project'}
+        <Button type="submit" variant="contained" loading={isSubmitting}>
+          {isEditing ? 'Save changes' : 'Create project'}
         </Button>
       </DialogActions>
     </form>

@@ -14,7 +14,7 @@ describe('SprintDialog', () => {
 
     fireEvent.change(screen.getByLabelText(/start date/i), { target: { value: '2026-03-10' } });
     fireEvent.change(screen.getByLabelText(/end date/i), { target: { value: '2026-03-01' } });
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Create sprint' }));
 
     expect(await screen.findByText('End date must be on or after the start date.')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -28,7 +28,7 @@ describe('SprintDialog', () => {
     );
 
     await user.type(screen.getByLabelText(/goal/i), 'Ship the board');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Create sprint' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ goal: 'Ship the board', startDate: null, endDate: null }));
     expect(onClose).toHaveBeenCalled();

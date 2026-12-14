@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   Autocomplete,
+  Box,
   Chip,
   FormControl,
   FormHelperText,
@@ -46,35 +47,61 @@ export function FormTextField<T extends FieldValues>({
 export interface SelectOption {
   value: string;
   label: string;
+  /** Optional colored icon shown before the label, in the list and the field. */
+  icon?: ReactNode;
 }
 
-/** MUI Select bound to react-hook-form, with a properly linked label. */
+function OptionLabel({ option }: { option: SelectOption }) {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+      {option.icon && (
+        <Box component="span" sx={{ display: 'inline-flex', '& .MuiSvgIcon-root': { fontSize: 18 } }}>
+          {option.icon}
+        </Box>
+      )}
+      <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {option.label}
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * MUI Select bound to react-hook-form, with a properly linked label.
+ * The empty value ("" = Backlog, No points...) is displayed like any other.
+ */
 export function FormSelect<T extends FieldValues>({
   control,
   name,
   label,
   options,
   disabled,
-}: FieldBase<T> & { options: SelectOption[] }) {
+  size,
+}: FieldBase<T> & { options: SelectOption[]; size?: 'small' | 'medium' }) {
   const labelId = useId();
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <FormControl fullWidth error={Boolean(fieldState.error)} disabled={disabled}>
+        <FormControl fullWidth error={Boolean(fieldState.error)} disabled={disabled} size={size}>
           <InputLabel id={labelId}>{label}</InputLabel>
           <Select
             labelId={labelId}
             label={label}
-            value={field.value}
+            displayEmpty
+            value={field.value ?? ''}
             onChange={field.onChange}
             onBlur={field.onBlur}
             inputRef={field.ref}
+            renderValue={(value) => {
+              const option = options.find((item) => item.value === value);
+              return option ? <OptionLabel option={option} /> : String(value ?? '');
+            }}
           >
             {options.map((option) => (
               <MenuItem key={option.value} value={option.value}>
-                {option.label}
+                <OptionLabel option={option} />
               </MenuItem>
             ))}
           </Select>

@@ -8,15 +8,15 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Divider,
-  IconButton,
   LinearProgress,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
-import { AddOutlined, AutoAwesomeOutlined, CloseOutlined } from '@mui/icons-material';
+import { AddOutlined } from '@mui/icons-material';
+import DialogHeader from '../../components/DialogHeader';
+import { AiSparkleIcon } from '../../components/AiButton';
 import { useMutation } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,18 +31,8 @@ import type { PlanSprintResponse, Todo } from '../../types/api';
 
 const SPRINT_LENGTH_OPTIONS = [1, 2, 3, 4];
 
-const fieldSx = {
-  overflow: 'visible',
-  '& .MuiOutlinedInput-root': {
-    overflow: 'visible',
-    borderRadius: 1,
-    '& .MuiOutlinedInput-notchedOutline': { overflow: 'visible', borderColor: 'divider' },
-    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'text.secondary' },
-    '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'primary.main', borderWidth: 2 },
-  },
-  '& .MuiInputLabel-root': { overflow: 'visible', color: 'text.secondary' },
-  '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' },
-};
+/** Fields use the theme look (label above, 40px). */
+const fieldSx = {};
 
 const parseCapacity = (value: string) => {
   const capacity = Number(value);
@@ -160,30 +150,16 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
       onClose={pending ? undefined : onClose}
       fullWidth
       maxWidth="lg"
-      slotProps={{ paper: { sx: { width: 'min(980px, calc(100vw - 32px))', maxWidth: 'none', borderRadius: 2 } } }}
+      slotProps={{ paper: { sx: { width: 'min(980px, calc(100vw - 32px))', maxWidth: 'none' } } }}
     >
-      <DialogTitle
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: { xs: 2, sm: 3 },
-          py: 2,
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
-      >
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'primary.main' }}>
-          <AutoAwesomeOutlined fontSize="small" />
-          <Typography component="span" variant="h2" color="text.primary">
-            Plan sprint with AI
-          </Typography>
-        </Stack>
-        <IconButton aria-label="Close sprint planner" onClick={onClose} disabled={pending} size="small">
-          <CloseOutlined />
-        </IconButton>
-      </DialogTitle>
-      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 2.5, pb: 2.5 }}>
+      <DialogHeader
+        leading={<Box sx={{ width: 32, height: 32, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: 'custom.primarySoft' }}><AiSparkleIcon fontSize="small" /></Box>}
+        title="Plan sprint with AI"
+        subtitle="Set a capacity and let the assistant pick todos that fit."
+        onClose={onClose}
+        disabled={pending}
+      />
+      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 1, pb: 2.5 }}>
         <Stack spacing={2.5}>
           {requestError && (
             <Alert
@@ -249,9 +225,11 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
             <Button
               variant="contained"
               onClick={() => void handleSuggest()}
-              disabled={pending}
-              startIcon={suggest.isPending ? <CircularProgress size={16} /> : <AutoAwesomeOutlined />}
-              sx={{ minHeight: 40, whiteSpace: 'nowrap' }}
+              disabled={pending && !suggest.isPending}
+              loading={suggest.isPending}
+              loadingPosition="start"
+              startIcon={<AiSparkleIcon sx={{ '--ai-from': '#fff', '--ai-to': '#fff' }} />}
+              sx={{ whiteSpace: 'nowrap' }}
             >
               Suggest plan
             </Button>
@@ -276,7 +254,7 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
                 }}
               >
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ mb: 1, color: 'primary.dark', fontWeight: 600 }}>
+                  <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
                     Selected backlog todos
                   </Typography>
                   {backlogQuery.isLoading ? (
@@ -322,7 +300,7 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
                           </Typography>
                           <Typography
                             variant="caption"
-                            sx={{ flexShrink: 0, px: 0.75, py: 0.25, borderRadius: 1, bgcolor: 'secondary.soft', color: 'text.secondary' }}
+                            sx={{ flexShrink: 0, px: 0.75, py: 0.25, borderRadius: 1, bgcolor: 'custom.surfaceSecondary', color: 'text.secondary' }}
                           >
                             {todo.storyPoints ?? 0} pts
                           </Typography>
@@ -359,7 +337,7 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
                   )}
                 </Box>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ mb: 1, color: 'primary.dark', fontWeight: 600 }}>
+                  <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
                     Why this plan?
                   </Typography>
                   <Box
@@ -368,9 +346,9 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
                       minHeight: 180,
                       p: 2,
                       border: 1,
-                      borderColor: 'primary.light',
-                      borderRadius: 1,
-                      bgcolor: 'primary.soft',
+                      borderColor: 'divider',
+                      borderRadius: 1.5,
+                      bgcolor: 'custom.primarySoft',
                     }}
                   >
                     <Typography variant="body2" color="text.primary" sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
@@ -391,7 +369,7 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
           )}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, borderTop: 1, borderColor: 'divider', flexWrap: 'wrap', gap: 1 }}>
+      <DialogActions>
         <Button onClick={onClose} disabled={pending} sx={{ flex: { xs: 1, sm: 'initial' } }}>
           Cancel
         </Button>
@@ -399,9 +377,11 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
           <Button
             variant="contained"
             onClick={handleCreate}
-            disabled={createSprint.isPending || selectedIds.length === 0 || capacity === null || overCapacity}
-            startIcon={createSprint.isPending ? <CircularProgress size={16} /> : <AddOutlined />}
-            sx={{ flex: { xs: 1, sm: 'initial' }, bgcolor: 'primary.main' }}
+            disabled={selectedIds.length === 0 || capacity === null || overCapacity}
+            loading={createSprint.isPending}
+            loadingPosition="start"
+            startIcon={<AddOutlined />}
+            sx={{ flex: { xs: 1, sm: 'initial' } }}
           >
             Create sprint with {selectedIds.length} todos
           </Button>

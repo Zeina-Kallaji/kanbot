@@ -42,7 +42,7 @@ describe('TodoDetailsDialog', () => {
     await user.type(screen.getByLabelText(/title/i), 'Fix login button');
     await user.click(screen.getByRole('combobox', { name: 'Priority' }));
     await user.click(screen.getByRole('option', { name: 'Urgent' }));
-    await user.click(screen.getByRole('combobox', { name: 'Story Points' }));
+    await user.click(screen.getByRole('combobox', { name: 'Story points' }));
     await user.click(screen.getByRole('option', { name: '5' }));
     await user.click(screen.getByRole('combobox', { name: 'Sprint' }));
     await user.click(screen.getByRole('option', { name: 'Sprint 1' }));

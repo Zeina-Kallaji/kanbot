@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   FormControl,
   InputLabel,
   MenuItem,
@@ -19,7 +18,9 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { AddOutlined, AutoAwesomeOutlined } from '@mui/icons-material';
+import { AddOutlined } from '@mui/icons-material';
+import DialogHeader from '../../components/DialogHeader';
+import { AiSparkleIcon } from '../../components/AiButton';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -141,14 +142,20 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
             height: { xs: '100dvh', sm: 'auto' },
             maxHeight: { xs: '100dvh', sm: 'calc(100% - 48px)' },
             m: { xs: 0, sm: 3 },
-            borderRadius: { xs: 0, sm: '20px' },
+            borderRadius: { xs: 0, sm: '14px' },
             overflow: 'hidden',
           },
         },
       }}
     >
-      <DialogTitle sx={{ px: '20px', pt: '20px', pb: 0 }}>Generate todos</DialogTitle>
-      <DialogContent sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', p: '20px', pt: '32px' }}>
+      <DialogHeader
+        leading={<Box sx={{ width: 32, height: 32, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: 'custom.primarySoft' }}><AiSparkleIcon fontSize="small" /></Box>}
+        title="Generate todos"
+        subtitle="Describe a feature and review the drafts before adding them."
+        onClose={onClose}
+        disabled={pending}
+      />
+      <DialogContent sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', px: 3, pt: 1, pb: 3 }}>
         <Stack sx={{ width: '100%', maxWidth: 680, mx: 'auto', gap: '20px' }}>
           {error && (
             <Alert
@@ -304,9 +311,9 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
           flexShrink: 0,
           flexWrap: 'wrap',
           gap: 1,
-          px: '20px',
-          py: '16px',
-          pb: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: '16px' },
+          px: 3,
+          py: '14px',
+          pb: { xs: 'calc(14px + env(safe-area-inset-bottom))', sm: '14px' },
           borderTop: 1,
           borderColor: 'divider',
           backgroundColor: 'background.paper',
@@ -317,8 +324,10 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
           <Button
             variant="contained"
             onClick={() => void runGenerate()}
-            disabled={pending || prompt.trim().length < 3}
-            startIcon={generate.isPending ? <CircularProgress size={16} /> : <AutoAwesomeOutlined />}
+            disabled={prompt.trim().length < 3}
+            loading={generate.isPending}
+            loadingPosition="start"
+            startIcon={<AiSparkleIcon sx={{ '--ai-from': '#fff', '--ai-to': '#fff' }} />}
           >
             Generate
           </Button>
@@ -326,8 +335,10 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
           <Button
             variant="contained"
             onClick={() => add.mutate(selected)}
-            disabled={pending || selected.length === 0}
-            startIcon={add.isPending ? <CircularProgress size={16} /> : <AddOutlined />}
+            disabled={selected.length === 0}
+            loading={add.isPending}
+            loadingPosition="start"
+            startIcon={<AddOutlined />}
           >
             Add {selected.length} to backlog
           </Button>

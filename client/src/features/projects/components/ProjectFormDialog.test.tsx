@@ -23,7 +23,7 @@ describe('ProjectFormDialog', () => {
     const { user } = renderCreate();
 
     await user.type(screen.getByLabelText(/project key/i), 'k1');
-    await user.click(screen.getByRole('button', { name: 'Create Project' }));
+    await user.click(screen.getByRole('button', { name: 'Create project' }));
 
     expect(await screen.findByText('Project name is required.')).toBeInTheDocument();
     expect(screen.getByText('Key must contain 2–6 English letters.')).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('ProjectFormDialog', () => {
 
     await user.type(screen.getByLabelText(/project name/i), 'Mobile App');
     await user.type(screen.getByLabelText(/project key/i), 'mob');
-    await user.click(screen.getByRole('button', { name: 'Create Project' }));
+    await user.click(screen.getByRole('button', { name: 'Create project' }));
 
     expect(await screen.findByText('Backlog page')).toBeInTheDocument();
     expect(body).toEqual({ name: 'Mobile App', key: 'MOB', description: '' });
@@ -67,7 +67,7 @@ describe('ProjectFormDialog', () => {
 
     await user.type(screen.getByLabelText(/project name/i), 'Mobile App');
     await user.type(screen.getByLabelText(/project key/i), 'MOB');
-    await user.click(screen.getByRole('button', { name: 'Create Project' }));
+    await user.click(screen.getByRole('button', { name: 'Create project' }));
 
     expect(await screen.findByText('You already have a project with key MOB')).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();

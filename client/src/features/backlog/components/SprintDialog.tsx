@@ -8,9 +8,10 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Stack,
 } from '@mui/material';
+import { DeleteOutlineRounded } from '@mui/icons-material';
+import DialogHeader from '../../../components/DialogHeader';
 import { FormTextField } from '../../../components/form/FormFields';
 import { applyServerErrors } from '../../../lib/forms';
 import type {
@@ -45,6 +46,11 @@ type SprintDialogProps = SprintDialogBaseProps &
   );
 
 const TITLES = { create: 'Create sprint', edit: 'Edit sprint', start: 'Start sprint' } as const;
+const SUBTITLES = {
+  create: 'Plan a timebox, then drag todos into it from the backlog.',
+  edit: 'Change the name, goal or dates.',
+  start: 'Confirm the dates. The sprint opens on the board.',
+} as const;
 
 /** Create (SPR-1), edit (SPR-2) or start (SPR-3) a sprint. Mount it when it opens. */
 export default function SprintDialog(props: SprintDialogProps) {
@@ -76,9 +82,14 @@ export default function SprintDialog(props: SprintDialogProps) {
   return (
     <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'contents' }}>
-        <DialogTitle sx={{ fontWeight: 700 }}>{TITLES[mode]}</DialogTitle>
+        <DialogHeader
+          title={mode === 'create' ? TITLES.create : `${TITLES[mode]}: ${sprint?.name ?? ''}`}
+          subtitle={SUBTITLES[mode]}
+          onClose={onClose}
+          disabled={busy}
+        />
         <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
+          <Stack spacing={2.5}>
             {serverError && <Alert severity="error">{serverError}</Alert>}
             {mode !== 'start' && (
               <>
@@ -87,7 +98,7 @@ export default function SprintDialog(props: SprintDialogProps) {
                   name="name"
                   label={mode === 'create' ? 'Name (optional)' : 'Name'}
                   required={mode === 'edit'}
-                  placeholder={mode === 'create' ? 'Sprint name' : undefined}
+                  placeholder={mode === 'create' ? 'Leave empty for the next sprint number' : undefined}
                   disabled={busy}
                   slotProps={{ htmlInput: { maxLength: 80 } }}
                 />
@@ -95,6 +106,7 @@ export default function SprintDialog(props: SprintDialogProps) {
                   control={control}
                   name="goal"
                   label="Goal"
+                  placeholder="What should this sprint achieve?"
                   multiline
                   minRows={2}
                   disabled={busy}
@@ -102,29 +114,31 @@ export default function SprintDialog(props: SprintDialogProps) {
                 />
               </>
             )}
-            <FormTextField
-              control={control}
-              name="startDate"
-              label="Start date"
-              type="date"
-              required={mode === 'start'}
-              disabled={busy}
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
-            <FormTextField
-              control={control}
-              name="endDate"
-              label="End date"
-              type="date"
-              required={mode === 'start'}
-              disabled={busy}
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <FormTextField
+                control={control}
+                name="startDate"
+                label="Start date"
+                type="date"
+                fullWidth
+                required={mode === 'start'}
+                disabled={busy}
+              />
+              <FormTextField
+                control={control}
+                name="endDate"
+                label="End date"
+                type="date"
+                fullWidth
+                required={mode === 'start'}
+                disabled={busy}
+              />
+            </Stack>
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ p: 2, justifyContent: 'space-between' }}>
+        <DialogActions sx={{ justifyContent: 'space-between' }}>
           {mode === 'edit' && onDelete ? (
-            <Button color="error" onClick={onDelete} disabled={busy}>
+            <Button color="error" startIcon={<DeleteOutlineRounded />} onClick={onDelete} disabled={busy}>
               Delete sprint
             </Button>
           ) : (
@@ -134,8 +148,8 @@ export default function SprintDialog(props: SprintDialogProps) {
             <Button onClick={onClose} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" variant="contained" disabled={busy}>
-              {busy ? 'Saving...' : mode === 'start' ? 'Start sprint' : 'Save'}
+            <Button type="submit" variant="contained" loading={busy}>
+              {mode === 'start' ? 'Start sprint' : mode === 'create' ? 'Create sprint' : 'Save changes'}
             </Button>
           </Stack>
         </DialogActions>
