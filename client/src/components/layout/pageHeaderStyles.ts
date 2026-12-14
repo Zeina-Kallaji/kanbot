@@ -1,25 +1,18 @@
-export const pageHeaderSx = (theme: import('@mui/material/styles').Theme) => ({
-  bgcolor: 'custom.pageHeader',
-  borderBottom: `1px solid ${theme.palette.custom.pageHeaderBorder}`,
-  minHeight: { xs: 72, sm: 100 },
+import type { Theme } from '@mui/material/styles';
+
+/**
+ * Quiet page header: page background, a hairline under it, dark title.
+ * The content below stays the focus instead of a heavy colored bar.
+ */
+export const pageHeaderSx = (theme: Theme) => ({
+  bgcolor: 'background.default',
+  borderBottom: `1px solid ${theme.palette.divider}`,
+  minHeight: { xs: 64, sm: 76 },
   width: '100%',
   boxSizing: 'border-box',
   display: 'flex',
   alignItems: 'center',
-  py: { xs: 1.5, sm: 2.5 },
-  '& .MuiTypography-root, & .MuiSvgIcon-root, & .MuiButton-root': {
-    color: 'common.white',
-  },
-  '& .MuiButton-root': {
-    borderColor: 'common.white',
-  },
-  '& .MuiButton-contained': {
-    backgroundColor: 'transparent',
-    border: '1px solid currentColor',
-    '&:hover': {
-      backgroundColor: 'custom.pageHeaderHover',
-    },
-  },
+  py: { xs: 1.5, sm: 2 },
 });
 
 export const pageHeaderContentSx = {
@@ -31,31 +24,18 @@ export const pageHeaderContentSx = {
 };
 
 export const pageHeaderTitleSx = {
-  fontSize: { xs: '1.375rem', sm: '1.75rem' },
-  fontWeight: 600,
-  lineHeight: 1.25,
-  color: 'common.white',
+  fontSize: { xs: '1.25rem', sm: '1.5rem' },
+  fontWeight: 700,
+  lineHeight: 1.3,
+  letterSpacing: '-0.01em',
+  color: 'text.primary',
 };
 
 export const pageHeaderIconSx = {
-  fontSize: 24,
-  color: 'common.white',
+  fontSize: 22,
+  color: 'text.secondary',
   flexShrink: 0,
 };
 
-export const pageHeaderButtonSx = {
-  minHeight: { xs: 40, sm: 42 },
-  px: 2,
-  borderRadius: '8px',
-  fontSize: '0.875rem',
-  fontWeight: 500,
-  color: 'common.white',
-  borderColor: 'common.white',
-  '&:hover': {
-    borderColor: 'common.white',
-    backgroundColor: 'custom.pageHeaderHover',
-  },
-  '& .MuiButton-startIcon': {
-    marginRight: 1,
-  },
-};
+/** Kept for callers that still spread it; buttons now use the theme look. */
+export const pageHeaderButtonSx = {};

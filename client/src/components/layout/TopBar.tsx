@@ -3,18 +3,16 @@ import { useLocation } from 'react-router-dom';
 import {
   Box,
   Typography,
-  Button,
   Stack,
   Container,
 } from '@mui/material';
 
-import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
+import AiButton from '../AiButton';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FolderCopyIcon from '@mui/icons-material/FolderCopy';
 import ViewKanbanIcon from '@mui/icons-material/ViewKanban';
 import ThemeToggle from '../ThemeToggle';
 import {
-  pageHeaderButtonSx,
   pageHeaderIconSx,
   pageHeaderContentSx,
   pageHeaderSx,
@@ -40,7 +38,7 @@ export default function TopBar({ onAskAI, disabled = false }: Props) {
   const getPageTitle = () => {
     if (location.pathname.includes('/backlog')) return 'Backlog';
     if (location.pathname.includes('/sprints')) return 'Sprints';
-    if (location.pathname.includes('/board') || location.pathname.includes('/sprint')) return 'Active Sprint';
+    if (location.pathname.includes('/board') || location.pathname.includes('/sprint')) return 'Active sprint';
 
     return 'Projects';
   };
@@ -69,16 +67,9 @@ export default function TopBar({ onAskAI, disabled = false }: Props) {
           variant="onHeader"
           sx={{ display: { xs: 'none', md: 'inline-flex' } }}
         />
-        <Button
-          variant="outlined"
-          size="small"
-          startIcon={<AutoAwesomeOutlinedIcon />}
-          onClick={onAskAI}
-          disabled={disabled}
-          sx={{ ...pageHeaderButtonSx, minWidth: 0 }}
-        >
+        <AiButton size="small" onClick={onAskAI} disabled={disabled}>
           Ask AI
-        </Button>
+        </AiButton>
       </Stack>
     </>
   );

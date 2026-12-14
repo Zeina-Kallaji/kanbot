@@ -13,7 +13,7 @@ export default function ThemeToggle({
   sx,
 }: ThemeToggleProps) {
   const { mode, toggleMode } = useThemeMode();
-  const isHeader = variant === 'onHeader';
+  void variant;
   const title =
     mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
 
@@ -25,23 +25,15 @@ export default function ThemeToggle({
         onClick={toggleMode}
         sx={[
           {
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             flexShrink: 0,
-            borderRadius: '8px',
-            color: isHeader ? 'common.white' : 'text.primary',
+            borderRadius: '10px',
+            color: 'text.secondary',
             border: '1px solid',
-            borderColor: isHeader
-              ? 'custom.pageHeaderButtonBorder'
-              : 'divider',
-            '&:hover': {
-              bgcolor: isHeader ? 'custom.pageHeaderHover' : 'action.hover',
-            },
-            '&:focus-visible': {
-              outline: '2px solid',
-              outlineColor: 'custom.focus',
-              outlineOffset: 2,
-            },
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
+            '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
             '@media (prefers-reduced-motion: no-preference)': {
               '& .ThemeToggle-icon': {
                 transition: 'opacity 200ms ease, transform 200ms ease',
@@ -54,7 +46,7 @@ export default function ThemeToggle({
           sx ?? {},
         ]}
       >
-        <Box sx={{ position: 'relative', width: 22, height: 22 }}>
+        <Box sx={{ position: 'relative', width: 20, height: 20 }}>
           <DarkModeOutlined
             className="ThemeToggle-icon"
             aria-hidden="true"

@@ -1,4 +1,4 @@
-import type { SprintStatus, TodoStatus } from '../types/api';
+import type { SprintStatus, TodoPriority, TodoStatus, TodoType } from '../types/api';
 import { TODO_STATUSES } from '../types/api';
 
 export const TODO_STATUS_LABELS: Record<TodoStatus, string> = {
@@ -19,3 +19,22 @@ export const SPRINT_STATUS_LABELS: Record<SprintStatus, string> = {
   active: 'Active',
   completed: 'Completed',
 };
+
+export const TYPE_LABELS: Record<TodoType, string> = {
+  story: 'Story',
+  task: 'Task',
+  bug: 'Bug',
+};
+
+export const PRIORITY_LABELS: Record<TodoPriority, string> = {
+  urgent: 'Urgent',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+};
+
+/** "1 pt", "5 pts". */
+export function formatPoints(points: number | null | undefined): string {
+  const value = points ?? 0;
+  return `${value} ${value === 1 ? 'pt' : 'pts'}`;
+}

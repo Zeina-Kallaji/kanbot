@@ -1,34 +1,115 @@
 import type { ReactElement } from 'react';
-import { Box, Chip, Stack, useTheme } from '@mui/material';
+import { Box, Stack, Tooltip, type SxProps, type Theme } from '@mui/material';
 import {
-  ArrowDownwardOutlined,
-  ArrowUpwardOutlined,
+  ArrowDownwardRounded,
+  ArrowUpwardRounded,
   BugReportOutlined,
   CheckBoxOutlined,
-  ErrorOutlineOutlined,
+  DragHandleRounded,
+  ErrorOutlineRounded,
   MenuBookOutlined,
 } from '@mui/icons-material';
 import type { TodoPriority, TodoType } from '../types/api';
+import { PRIORITY_LABELS, TYPE_LABELS } from '../lib/labels';
 
-const labelSx = {
-  boxSizing: 'border-box',
-  width: 76,
-  minWidth: 76,
+const badgeSx: SxProps<Theme> = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '4px',
   height: 24,
+  pl: '7px',
+  pr: '10px',
+  borderRadius: 999,
+  fontSize: '0.75rem',
+  fontWeight: 600,
+  lineHeight: 1,
+  whiteSpace: 'nowrap',
   flexShrink: 0,
-  justifyContent: 'center',
-  borderRadius: 12,
-  '& .MuiChip-icon': {
-    fontSize: 14,
-    margin: 0,
-    marginRight: '4px',
-  },
-  '& .MuiChip-label': {
-    px: 0.5,
-    py: 0,
-    whiteSpace: 'nowrap',
-  },
+  boxSizing: 'border-box',
+  '& .MuiSvgIcon-root': { fontSize: 15 },
 };
+
+const TYPE_ICONS: Record<TodoType, ReactElement> = {
+  story: <MenuBookOutlined aria-hidden="true" />,
+  task: <CheckBoxOutlined aria-hidden="true" />,
+  bug: <BugReportOutlined aria-hidden="true" />,
+};
+
+const PRIORITY_ICONS: Record<TodoPriority, ReactElement> = {
+  urgent: <ErrorOutlineRounded aria-hidden="true" />,
+  high: <ArrowUpwardRounded aria-hidden="true" />,
+  medium: <DragHandleRounded aria-hidden="true" />,
+  low: <ArrowDownwardRounded aria-hidden="true" />,
+};
+
+const TYPE_COLORS = {
+  story: ['custom.typeStoryBg', 'custom.typeStoryText'],
+  task: ['custom.typeTaskBg', 'custom.typeTaskText'],
+  bug: ['custom.typeBugBg', 'custom.typeBugText'],
+} as const satisfies Record<TodoType, readonly [string, string]>;
+
+const PRIORITY_COLORS = {
+  urgent: ['custom.priorityUrgentBg', 'custom.priorityUrgentText'],
+  high: ['custom.priorityHighBg', 'custom.priorityHighText'],
+  medium: ['custom.priorityMediumBg', 'custom.priorityMediumText'],
+  low: ['custom.priorityLowBg', 'custom.priorityLowText'],
+} as const satisfies Record<TodoPriority, readonly [string, string]>;
+
+/** Colored type badge with its icon (Story, Task, Bug). */
+export function TypeBadge({ type }: { type: TodoType }) {
+  const [bg, color] = TYPE_COLORS[type];
+  return (
+    <Box component="span" sx={[badgeSx, { bgcolor: bg, color }] as SxProps<Theme>}>
+      {TYPE_ICONS[type]}
+      {TYPE_LABELS[type]}
+    </Box>
+  );
+}
+
+/** Colored priority badge with its arrow icon. */
+export function PriorityBadge({ priority }: { priority: TodoPriority }) {
+  const [bg, color] = PRIORITY_COLORS[priority];
+  return (
+    <Box component="span" sx={[badgeSx, { bgcolor: bg, color }] as SxProps<Theme>}>
+      {PRIORITY_ICONS[priority]}
+      {PRIORITY_LABELS[priority]}
+    </Box>
+  );
+}
+
+/** Small neutral circle with the story points ("5"), tooltip spells it out. */
+export function PointsBadge({ points }: { points: number | null | undefined }) {
+  const value = points ?? 0;
+  const label = `${value} ${value === 1 ? 'point' : 'points'}`;
+  return (
+    <Tooltip title={label}>
+      <Box
+        component="span"
+        aria-label={label}
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minWidth: 24,
+          height: 24,
+          px: '6px',
+          boxSizing: 'border-box',
+          borderRadius: 999,
+          bgcolor: 'custom.surfaceSecondary',
+          border: '1px solid',
+          borderColor: 'divider',
+          color: 'text.primary',
+          fontSize: '0.75rem',
+          fontWeight: 600,
+          fontVariantNumeric: 'tabular-nums',
+          flexShrink: 0,
+        }}
+      >
+        {value}
+      </Box>
+    </Tooltip>
+  );
+}
 
 interface TodoLabelsProps {
   type: TodoType;
@@ -36,112 +117,28 @@ interface TodoLabelsProps {
 }
 
 export default function TodoLabels({ type, priority }: TodoLabelsProps) {
-  const theme = useTheme();
-  const priorityIcons: Record<TodoPriority, ReactElement> = {
-    urgent: (
-      <ErrorOutlineOutlined
-        sx={{ color: theme.palette.custom.priorityUrgent }}
-      />
-    ),
-    high: (
-      <ArrowUpwardOutlined
-        sx={{ color: theme.palette.custom.priorityHigh }}
-      />
-    ),
-    medium: (
-      <Box
-        component="span"
-        aria-hidden="true"
-        sx={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 14,
-          height: 14,
-          color: theme.palette.custom.priorityMedium,
-          fontSize: 14,
-          fontWeight: 800,
-          lineHeight: 1,
-        }}
-      >
-        =
-      </Box>
-    ),
-    low: (
-      <ArrowDownwardOutlined
-        sx={{ color: theme.palette.custom.priorityLow }}
-      />
-    ),
-  };
-  const typeColors: Record<TodoType, string> = {
-    task: theme.palette.custom.typeTaskBg,
-    bug: theme.palette.custom.typeBugBg,
-    story: theme.palette.custom.typeStoryBg,
-  };
-  const typeTextColors: Record<TodoType, string> = {
-    task: theme.palette.custom.typeTaskText,
-    bug: theme.palette.custom.typeBugText,
-    story: theme.palette.custom.typeStoryText,
-  };
-  const typeBorderColors: Record<TodoType, string> = {
-    task: theme.palette.custom.typeTaskBorder,
-    bug: theme.palette.custom.typeBugBorder,
-    story: theme.palette.custom.typeStoryBorder,
-  };
-  const typeIcons: Record<TodoType, ReactElement> = {
-    task: (
-      <CheckBoxOutlined sx={{ color: theme.palette.custom.typeTaskIcon }} />
-    ),
-    bug: <BugReportOutlined sx={{ color: theme.palette.custom.typeBugIcon }} />,
-    story: (
-      <MenuBookOutlined sx={{ color: theme.palette.custom.typeStoryIcon }} />
-    ),
-  };
-  const priorityBackgroundColors: Record<TodoPriority, string> = {
-    urgent: theme.palette.custom.priorityUrgentBg,
-    high: theme.palette.custom.priorityHighBg,
-    medium: theme.palette.custom.priorityMediumBg,
-    low: theme.palette.custom.priorityLowBg,
-  };
-  const priorityTextColors: Record<TodoPriority, string> = {
-    urgent: theme.palette.custom.priorityUrgentText,
-    high: theme.palette.custom.priorityHighText,
-    medium: theme.palette.custom.priorityMediumText,
-    low: theme.palette.custom.priorityLowText,
-  };
-  const priorityBorderColors: Record<TodoPriority, string> = {
-    urgent: theme.palette.custom.priorityUrgentBorder,
-    high: theme.palette.custom.priorityHighBorder,
-    medium: theme.palette.custom.priorityMediumBorder,
-    low: theme.palette.custom.priorityLowBorder,
-  };
-
   return (
-    <Stack direction="row" spacing={1.75} sx={{ minWidth: 0 }}>
-      <Chip
-        size="small"
-        label={type}
-        icon={typeIcons[type]}
-        variant="outlined"
-        sx={{
-          ...labelSx,
-          backgroundColor: typeColors[type],
-          color: typeTextColors[type],
-          borderColor: typeBorderColors[type],
-        }}
-      />
-      <Chip
-        size="small"
-        label={priority}
-        icon={priorityIcons[priority]}
-        sx={{
-          ...labelSx,
-          backgroundColor: priorityBackgroundColors[priority],
-          color: priorityTextColors[priority],
-          ...(theme.palette.mode === 'dark' && { border: '1px solid' }),
-          borderColor: priorityBorderColors[priority],
-        }}
-      />
+    <Stack direction="row" sx={{ gap: '6px', minWidth: 0, alignItems: 'center' }}>
+      <TypeBadge type={type} />
+      <PriorityBadge priority={priority} />
     </Stack>
+  );
+}
+
+/** The type icon alone, in its color (for selects and compact places). */
+export function TypeIcon({ type }: { type: TodoType }) {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', color: TYPE_COLORS[type][1] }}>
+      {TYPE_ICONS[type]}
+    </Box>
+  );
+}
+
+/** The priority icon alone, in its color. */
+export function PriorityIcon({ priority }: { priority: TodoPriority }) {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', color: PRIORITY_COLORS[priority][1] }}>
+      {PRIORITY_ICONS[priority]}
+    </Box>
   );
 }
