@@ -3,25 +3,29 @@ import App from './App';
 import AppLayout from './layouts/AppLayout';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import GuestRoute from './features/auth/GuestRoute';
-import LoginPage from './features/auth/LoginPage';
-import RegisterPage from './features/auth/RegisterPage';
-import ProjectsPage from './features/projects/ProjectsPage';
-import NotFoundPage from './pages/NotFoundPage';
-import BacklogPage from './features/backlog/BacklogPage';
-import BoardPage from './features/board/BoardPage';
-import SprintsPage from './features/sprints/SprintsPage';
+import RouteErrorPage from './pages/RouteErrorPage';
+import {
+  BacklogPage,
+  BoardPage,
+  LoginPage,
+  NotFoundPage,
+  ProjectsPage,
+  RegisterPage,
+  SprintsPage,
+} from './pages/lazyPages';
 
 /**
- * Application Router
- * 
- * Uses createBrowserRouter (React Router v6.4+ data API).
- * AuthProvider is inside the App component which is the root route element.
+ * Application router.
+ * AuthProvider lives in <App />, the root route element, so it can use router hooks.
+ * Page errors are caught per area: inside the app layout for signed-in pages
+ * (the sidebar stays usable), and at the root for everything else.
  */
 export const router = createBrowserRouter([
   {
     element: <App />,
+    errorElement: <RouteErrorPage />,
     children: [
-      // Guest routes (login, register) - no layout
+      // Guest routes (login, register): no layout
       {
         path: '/login',
         element: (
@@ -38,8 +42,8 @@ export const router = createBrowserRouter([
           </GuestRoute>
         ),
       },
-      
-      // Protected routes - with AppLayout
+
+      // Protected routes: with AppLayout
       {
         element: (
           <ProtectedRoute>
@@ -48,42 +52,22 @@ export const router = createBrowserRouter([
         ),
         children: [
           {
-            path: '/',
-            element: <Navigate to="/projects" replace />,
-          },
-          {
-            path: '/projects',
-            element: <ProjectsPage />,
-          },
-          // Placeholder routes for Day 2+
-          {
-           path: '/projects/:projectId/backlog',
-           element: <BacklogPage />,
-},
-          {
-            path: '/projects/:projectId/sprint',
-            element: <Navigate to="../board" replace />,
-          },
-          {
-            path: '/projects/:projectId/board',
-            element: <BoardPage />,
-          },
-          {
-            path: '/projects/:projectId/sprints',
-            element: <SprintsPage />,
-          },
-          {
-            path: '/projects/:projectId/sprints/:sprintId',
-            element: <SprintsPage />,
+            errorElement: <RouteErrorPage />,
+            children: [
+              { path: '/', element: <Navigate to="/projects" replace /> },
+              { path: '/projects', element: <ProjectsPage /> },
+              { path: '/projects/:projectId/backlog', element: <BacklogPage /> },
+              { path: '/projects/:projectId/sprint', element: <Navigate to="../board" replace /> },
+              { path: '/projects/:projectId/board', element: <BoardPage /> },
+              { path: '/projects/:projectId/sprints', element: <SprintsPage /> },
+              { path: '/projects/:projectId/sprints/:sprintId', element: <SprintsPage /> },
+            ],
           },
         ],
       },
-      
+
       // 404 Not Found
-      {
-        path: '*',
-        element: <NotFoundPage />,
-      },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]);
