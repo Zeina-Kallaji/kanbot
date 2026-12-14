@@ -1,4 +1,4 @@
-import { request } from './client';
+import { api } from './client';
 import type {
   CreateSprintRequest,
   CompleteSprintRequest,
@@ -14,66 +14,22 @@ interface SprintResponse {
   sprint: Sprint;
 }
 
-async function requireResponse<T>(
-  promise: Promise<T | undefined>
-): Promise<T> {
-  const response = await promise;
+export const listSprints = (projectId: string) =>
+  api.get<SprintListResponse>(`/projects/${projectId}/sprints`);
 
-  if (response === undefined) {
-    throw new Error('The server returned an empty response.');
-  }
+export const getSprintBoard = (sprintId: string) =>
+  api.get<SprintBoardResponse>(`/sprints/${sprintId}/todos`);
 
-  return response;
-}
+export const createSprint = (projectId: string, data: CreateSprintRequest) =>
+  api.post<SprintResponse>(`/projects/${projectId}/sprints`, data);
 
-export function listSprints(projectId: string): Promise<SprintListResponse> {
-  return requireResponse(
-    request<SprintListResponse>('GET', `/projects/${projectId}/sprints`)
-  );
-}
+export const updateSprint = (sprintId: string, data: UpdateSprintRequest) =>
+  api.patch<SprintResponse>(`/sprints/${sprintId}`, data);
 
-export function getSprintBoard(sprintId: string): Promise<SprintBoardResponse> {
-  return requireResponse(
-    request<SprintBoardResponse>('GET', `/sprints/${sprintId}/todos`)
-  );
-}
+export const deleteSprint = (sprintId: string) => api.delete(`/sprints/${sprintId}`);
 
-export function createSprint(
-  projectId: string,
-  data: CreateSprintRequest
-): Promise<SprintResponse> {
-  return requireResponse(
-    request<SprintResponse>('POST', `/projects/${projectId}/sprints`, data)
-  );
-}
+export const startSprint = (sprintId: string, data: StartSprintRequest) =>
+  api.post<SprintResponse>(`/sprints/${sprintId}/start`, data);
 
-export function updateSprint(
-  sprintId: string,
-  data: UpdateSprintRequest
-): Promise<SprintResponse> {
-  return requireResponse(
-    request<SprintResponse>('PATCH', `/sprints/${sprintId}`, data)
-  );
-}
-
-export async function deleteSprint(sprintId: string): Promise<void> {
-  await request<void>('DELETE', `/sprints/${sprintId}`);
-}
-
-export function startSprint(
-  sprintId: string,
-  data: StartSprintRequest
-): Promise<SprintResponse> {
-  return requireResponse(
-    request<SprintResponse>('POST', `/sprints/${sprintId}/start`, data)
-  );
-}
-
-export function completeSprint(
-  sprintId: string,
-  data: CompleteSprintRequest
-): Promise<CompleteSprintResponse> {
-  return requireResponse(
-    request<CompleteSprintResponse>('POST', `/sprints/${sprintId}/complete`, data)
-  );
-}
+export const completeSprint = (sprintId: string, data: CompleteSprintRequest) =>
+  api.post<CompleteSprintResponse>(`/sprints/${sprintId}/complete`, data);

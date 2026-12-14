@@ -57,7 +57,7 @@ function fallbackErrorMessage(status: number): string {
   return `Request failed (${status}). Please try again.`;
 }
 
-export async function request<T>(
+async function request<T>(
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown
@@ -131,9 +131,24 @@ export async function request<T>(
   }
 }
 
+/** Like `request`, but a missing body is an error: for endpoints that always return JSON. */
+async function requestData<T>(
+  method: 'GET' | 'POST' | 'PATCH',
+  path: string,
+  body?: unknown
+): Promise<T> {
+  const data = await request<T>(method, path, body);
+  if (data === undefined) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'The server returned an empty response.');
+  }
+  return data;
+}
+
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
-  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
-  delete: (path: string) => request<void>('DELETE', path),
+  get: <T>(path: string) => requestData<T>('GET', path),
+  post: <T>(path: string, body?: unknown) => requestData<T>('POST', path, body),
+  patch: <T>(path: string, body?: unknown) => requestData<T>('PATCH', path, body),
+  delete: async (path: string): Promise<void> => {
+    await request<void>('DELETE', path);
+  },
 };

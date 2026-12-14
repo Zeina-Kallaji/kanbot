@@ -23,12 +23,12 @@ import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import FolderOpenIcon from "@mui/icons-material/FolderOpen";
 import SprintIcon from "@mui/icons-material/Flag";
 
-import type { ProjectWithStats } from "../../types/api";
+import type { ProjectWithStats } from "../../../types/api";
 
 import { ProjectFormDialog } from "./ProjectFormDialog";
-import ConfirmDialog from "../../components/ConfirmDialog";
+import ConfirmDialog from "../../../components/ConfirmDialog";
 
-import { useDeleteProject } from "../../hooks/projects/useDeleteProject";
+import { useDeleteProject } from "../../../hooks/projects/useDeleteProject";
 
 interface ProjectCardProps {
   project: ProjectWithStats;

@@ -1,6 +1,4 @@
-
-import { request } from './client';
-
+import { api } from './client';
 import type {
   Todo,
   TodoListQuery,
@@ -19,122 +17,32 @@ interface TodoResponse {
   todo: Todo;
 }
 
-async function requireResponse<T>(
-  promise: Promise<T | undefined>
-): Promise<T> {
-  const response = await promise;
-
-  if (response === undefined) {
-    throw new Error('The server returned an empty response.');
-  }
-
-  return response;
-}
-
-/**
- * Get todos for a specific project.
- * Supports backlog, status, priority, type, and search filters.
- */
-export function listTodos(
-  projectId: string,
-  query: TodoListQuery = {}
-): Promise<TodosResponse> {
+/** Todos of a project; supports backlog/sprint, status, priority, type and search filters. */
+export function listTodos(projectId: string, query: TodoListQuery = {}) {
   const params = new URLSearchParams();
-
-  if (query.sprintId !== undefined) {
-    params.set('sprintId', query.sprintId);
+  for (const key of ['sprintId', 'status', 'priority', 'type', 'search'] as const) {
+    const value = query[key];
+    if (value !== undefined && value !== '') params.set(key, value);
   }
-
-  if (query.status) {
-    params.set('status', query.status);
-  }
-
-  if (query.priority) {
-    params.set('priority', query.priority);
-  }
-
-  if (query.type) {
-    params.set('type', query.type);
-  }
-
-  if (query.search) {
-    params.set('search', query.search);
-  }
-
   const queryString = params.toString();
-  const path = `/projects/${projectId}/todos${
-    queryString ? `?${queryString}` : ''
-  }`;
-
-  return requireResponse(request<TodosResponse>('GET', path));
-}
-
-/**
- * Get a single todo by its ID.
- */
-export function getTodo(todoId: string): Promise<TodoResponse> {
-  return requireResponse(
-    request<TodoResponse>('GET', `/todos/${todoId}`)
+  return api.get<TodosResponse>(
+    `/projects/${projectId}/todos${queryString ? `?${queryString}` : ''}`
   );
 }
 
-/**
- * Create a todo inside a project.
- */
-export function createTodo(
-  projectId: string,
-  data: CreateTodoRequest
-): Promise<TodoResponse> {
-  return requireResponse(
-    request<TodoResponse>(
-      'POST',
-      `/projects/${projectId}/todos`,
-      data
-    )
-  );
-}
+export const getTodo = (todoId: string) => api.get<TodoResponse>(`/todos/${todoId}`);
 
-export function createTodos(
-  projectId: string,
-  data: BulkCreateTodosRequest
-): Promise<BulkCreateTodosResponse> {
-  return requireResponse(
-    request<BulkCreateTodosResponse>(
-      'POST',
-      `/projects/${projectId}/todos/bulk`,
-      data
-    )
-  );
-}
+export const createTodo = (projectId: string, data: CreateTodoRequest) =>
+  api.post<TodoResponse>(`/projects/${projectId}/todos`, data);
 
-/**
- * Update an existing todo.
- */
-export function updateTodo(
-  todoId: string,
-  data: UpdateTodoRequest
-): Promise<TodoResponse> {
-  return requireResponse(
-    request<TodoResponse>('PATCH', `/todos/${todoId}`, data)
-  );
-}
+export const createTodos = (projectId: string, data: BulkCreateTodosRequest) =>
+  api.post<BulkCreateTodosResponse>(`/projects/${projectId}/todos/bulk`, data);
 
-/**
- * Move or reorder a todo between the backlog and a sprint.
- */
-export function moveTodo(
-  todoId: string,
-  data: MoveTodoRequest
-): Promise<TodoResponse> {
-  return requireResponse(
-    request<TodoResponse>('POST', `/todos/${todoId}/move`, data)
-  );
-}
+export const updateTodo = (todoId: string, data: UpdateTodoRequest) =>
+  api.patch<TodoResponse>(`/todos/${todoId}`, data);
 
-/**
- * Delete a todo.
- * The backend responds with 204 No Content.
- */
-export async function deleteTodo(todoId: string): Promise<void> {
-  await request<void>('DELETE', `/todos/${todoId}`);
-}
+/** Move or reorder a todo between the backlog, sprints and statuses. */
+export const moveTodo = (todoId: string, data: MoveTodoRequest) =>
+  api.post<TodoResponse>(`/todos/${todoId}/move`, data);
+
+export const deleteTodo = (todoId: string) => api.delete(`/todos/${todoId}`);

@@ -11,9 +11,9 @@ import {
   pageHeaderSx,
   pageHeaderTitleSx,
 } from '../../components/layout/pageHeaderStyles';
-import ProjectCard from '../../hooks/projects/ProjectCard';
+import ProjectCard from './components/ProjectCard';
 import ThemeToggle from '../../components/ThemeToggle';
-import { ProjectFormDialog } from '../../hooks/projects/ProjectFormDialog';
+import { ProjectFormDialog } from './components/ProjectFormDialog';
 import { useProjects } from '../../hooks/projects/useProjects';
 
 /**

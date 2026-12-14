@@ -16,12 +16,12 @@ import type {
   ProjectWithStats,
   CreateProjectRequest,
   UpdateProjectRequest,
-} from '../../types/api';
+} from '../../../types/api';
 
-import { useCreateProject } from '../../hooks/projects/useCreateProject';
-import { useUpdateProject } from '../../hooks/projects/useUpdateProject';
+import { useCreateProject } from '../../../hooks/projects/useCreateProject';
+import { useUpdateProject } from '../../../hooks/projects/useUpdateProject';
 
-import { ApiError, fieldErrors } from '../../api/client';
+import { ApiError, fieldErrors } from '../../../api/client';
 
 interface Props {
   open: boolean;

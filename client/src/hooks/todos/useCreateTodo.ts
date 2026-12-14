@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { createTodo } from '../../api/todos';
 import { todoKeys } from './todoKeys';
+import { projectKeys } from '../projects/projectKeys';
 
 import type { CreateTodoRequest } from '../../types/api';
 
@@ -23,7 +24,7 @@ export function useCreateTodo() {
   });
 
   await queryClient.invalidateQueries({
-    queryKey: ['projects'],
+    queryKey: projectKeys.all,
   });
 },
   });
