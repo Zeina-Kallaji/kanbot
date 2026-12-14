@@ -1,22 +1,29 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
-  closestCenter,
+  closestCorners,
+  useDroppable,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { useDraggable, useDroppable } from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
   Alert,
   Box,
   Button,
+  ButtonBase,
   Card,
   CardContent,
   Chip,
@@ -26,7 +33,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   LinearProgress,
+  ListItemText,
+  Menu,
+  MenuItem,
   Paper,
   Stack,
   Typography,
@@ -36,6 +47,7 @@ import {
   AutoAwesomeOutlined,
   CheckCircleOutlined,
   DragIndicator,
+  MoreVert,
   ReplayOutlined,
 } from '@mui/icons-material';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
@@ -53,6 +65,7 @@ import { useSprints } from '../../hooks/sprints/useSprints';
 import { useSummarizeSprint } from '../../hooks/sprints/useSummarizeSprint';
 import { useSprintBoard } from '../../hooks/sprints/useSprintBoard';
 import { useSprintMutations } from '../../hooks/sprints/useSprintMutations';
+import { useDeleteTodo } from '../../hooks/todos/useDeleteTodo';
 import { useMoveTodo } from '../../hooks/todos/useMoveTodo';
 import { useUpdateTodo } from '../../hooks/todos/useUpdateTodo';
 import { toast } from '../../lib/toast';
@@ -68,6 +81,9 @@ const columns: { status: TodoStatus; label: string }[] = [
   { status: 'in_review', label: 'In review' },
   { status: 'done', label: 'Done' },
 ];
+
+const statusLabel = (status: TodoStatus) =>
+  columns.find((column) => column.status === status)?.label ?? status;
 
 function formatSprintDates(startDate: string | null, endDate: string | null) {
   const dateRange = startDate && endDate
@@ -88,15 +104,16 @@ function formatSprintDates(startDate: string | null, endDate: string | null) {
 interface BoardColumnProps {
   status: TodoStatus;
   label: string;
-  count: number;
+  todos: Todo[];
   children: React.ReactNode;
 }
 
-function BoardColumn({ status, label, count, children }: BoardColumnProps) {
+function BoardColumn({ status, label, todos, children }: BoardColumnProps) {
   const { setNodeRef, isOver } = useDroppable({
-    id: status,
-    data: { status },
+    id: `column:${status}`,
+    data: { status, isColumn: true },
   });
+  const points = todos.reduce((total, todo) => total + (todo.storyPoints ?? 0), 0);
 
   return (
     <Paper
@@ -108,75 +125,175 @@ function BoardColumn({ status, label, count, children }: BoardColumnProps) {
         height: '100%',
         p: { xs: 1.5, sm: 2 },
         minWidth: 0,
-        overflow: 'hidden',
         scrollSnapAlign: 'start',
         outline: isOver ? '2px solid' : 'none',
         outlineColor: 'primary.main',
-        bgcolor: isOver ? 'primary.50' : 'background.paper',
+        bgcolor: isOver ? 'custom.primarySoft' : 'background.paper',
         transition: 'background-color 120ms ease, outline-color 120ms ease',
       }}
     >
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+        <Typography variant="subtitle2" component="h2" sx={{ fontWeight: 700 }}>
           {label}
         </Typography>
-        <Chip size="small" label={count} />
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+          <Typography variant="caption" color="text.secondary">
+            {points} pts
+          </Typography>
+          <Chip size="small" label={todos.length} aria-label={`${todos.length} todos`} />
+        </Stack>
       </Stack>
-      {children}
+      <SortableContext
+        id={status}
+        items={todos.map((todo) => todo.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        {children}
+      </SortableContext>
     </Paper>
+  );
+}
+
+interface TodoCardContentProps {
+  todo: Todo;
+  onOpen?: () => void;
+  menu?: React.ReactNode;
+}
+
+function TodoCardContent({ todo, onOpen, menu }: TodoCardContentProps) {
+  return (
+    <CardContent sx={{ p: '12px !important', display: 'flex', alignItems: 'flex-start', gap: 0.75 }}>
+      <DragIndicator aria-hidden="true" sx={{ color: 'text.disabled', flexShrink: 0, mt: 0.25 }} />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="caption" color="text.secondary">
+          {todo.key}
+        </Typography>
+        {onOpen ? (
+          <ButtonBase
+            onClick={onOpen}
+            onPointerDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+            sx={{
+              display: 'block',
+              width: '100%',
+              textAlign: 'left',
+              borderRadius: 0.5,
+              my: 0.5,
+              '&:hover .todo-title': { textDecoration: 'underline' },
+              '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
+            }}
+          >
+            <Typography className="todo-title" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+              {todo.title}
+            </Typography>
+          </ButtonBase>
+        ) : (
+          <Typography sx={{ my: 0.5, fontWeight: 600, overflowWrap: 'anywhere' }}>
+            {todo.title}
+          </Typography>
+        )}
+        <Stack direction="row" spacing={0.6} sx={{ flexWrap: 'wrap', gap: 1.75 }}>
+          <TodoLabels type={todo.type} priority={todo.priority} />
+          <Chip size="small" label={`${todo.storyPoints ?? 0} pts`} variant="outlined" />
+        </Stack>
+      </Box>
+      {menu}
+    </CardContent>
   );
 }
 
 interface BoardTodoCardProps {
   todo: Todo;
-  onClick: () => void;
+  onOpen: () => void;
+  onMoveToStatus: (status: TodoStatus) => void;
 }
 
-function BoardTodoCard({ todo, onClick }: BoardTodoCardProps) {
+function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTodoCardProps) {
+  const menuId = useId();
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const {
     attributes,
     listeners,
     setNodeRef,
     transform,
+    transition,
     isDragging,
-  } = useDraggable({
+  } = useSortable({
     id: todo.id,
-    data: { todo },
+    data: { todo, status: todo.status },
   });
+
+  const closeMenu = () => setAnchorEl(null);
 
   return (
     <Card
       ref={setNodeRef}
       variant="outlined"
-      onClick={onClick}
       {...attributes}
       {...listeners}
+      aria-roledescription="draggable todo"
+      aria-label={`${todo.key}: ${todo.title}. Press space to pick up and move.`}
       sx={{
         minWidth: 0,
+        flexShrink: 0,
         cursor: isDragging ? 'grabbing' : 'grab',
-        touchAction: 'none',
-        opacity: isDragging ? 0.45 : 1,
-        transform: CSS.Translate.toString(transform),
+        touchAction: 'manipulation',
+        opacity: isDragging ? 0.4 : 1,
+        transform: CSS.Transform.toString(transform),
+        transition,
+        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
       }}
     >
-      <CardContent sx={{ p: '12px !important', display: 'flex', alignItems: 'flex-start', gap: 0.75 }}>
-        <DragIndicator
-          aria-hidden="true"
-          sx={{ color: 'text.disabled', flexShrink: 0, mt: 0.25 }}
-        />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary">
-            {todo.key}
-          </Typography>
-          <Typography sx={{ my: 0.5, fontWeight: 600, overflowWrap: 'anywhere' }}>
-            {todo.title}
-          </Typography>
-          <Stack direction="row" spacing={0.6} sx={{ flexWrap: 'wrap', gap: 1.75 }}>
-            <TodoLabels type={todo.type} priority={todo.priority} />
-            <Chip size="small" label={`${todo.storyPoints ?? 0} pts`} variant="outlined" />
-          </Stack>
-        </Box>
-      </CardContent>
+      <TodoCardContent
+        todo={todo}
+        onOpen={onOpen}
+        menu={
+          <>
+            <IconButton
+              size="small"
+              aria-label={`Actions for ${todo.key}`}
+              aria-controls={anchorEl ? menuId : undefined}
+              aria-haspopup="true"
+              aria-expanded={anchorEl ? 'true' : undefined}
+              onPointerDown={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+              onClick={(event) => setAnchorEl(event.currentTarget)}
+              sx={{ mt: -0.5, mr: -0.5 }}
+            >
+              <MoreVert fontSize="small" />
+            </IconButton>
+            <Menu
+              id={menuId}
+              anchorEl={anchorEl}
+              open={Boolean(anchorEl)}
+              onClose={closeMenu}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <MenuItem
+                onClick={() => {
+                  closeMenu();
+                  onOpen();
+                }}
+              >
+                <ListItemText>Open details</ListItemText>
+              </MenuItem>
+              {columns
+                .filter((column) => column.status !== todo.status)
+                .map((column) => (
+                  <MenuItem
+                    key={column.status}
+                    onClick={() => {
+                      closeMenu();
+                      onMoveToStatus(column.status);
+                    }}
+                  >
+                    <ListItemText>Move to {column.label}</ListItemText>
+                  </MenuItem>
+                ))}
+            </Menu>
+          </>
+        }
+      />
     </Card>
   );
 }
@@ -192,6 +309,7 @@ export default function BoardPage() {
   const mutations = useSprintMutations();
   const moveTodoMutation = useMoveTodo();
   const updateTodoMutation = useUpdateTodo();
+  const deleteTodoMutation = useDeleteTodo();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     // Touch: press-and-hold to drag so swiping still scrolls the board/page.
@@ -199,6 +317,7 @@ export default function BoardPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
   const [selectedTodo, setSelectedTodo] = useState<Todo | null>(null);
+  const [activeDragTodo, setActiveDragTodo] = useState<Todo | null>(null);
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
   const [boardError, setBoardError] = useState<string | null>(null);
   const [summaryPending, setSummaryPending] = useState(false);
@@ -270,7 +389,9 @@ export default function BoardPage() {
   const progress =
     sprint.stats.totalPoints > 0
       ? (sprint.stats.donePoints / sprint.stats.totalPoints) * 100
-      : 0;
+      : sprint.stats.totalTodos > 0
+        ? (sprint.stats.doneTodos / sprint.stats.totalTodos) * 100
+        : 0;
   const plannedSprints = sprints.filter((item) => item.status === 'planned');
   const currentSummary =
     summaryResult?.sprintId === sprint.id
@@ -289,7 +410,6 @@ export default function BoardPage() {
         todoId: selectedTodo.id,
         data,
       });
-      await boardQuery.refetch();
     } catch (error) {
       if (error instanceof ApiError) {
         setDetailsFieldErrors(getFieldErrors(error));
@@ -344,38 +464,66 @@ export default function BoardPage() {
     }
   }
 
-  async function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over) return;
+  function closeDetails() {
+    setSelectedTodo(null);
+    setDetailsError(null);
+    setDetailsFieldErrors({});
+  }
 
-    const todo = active.data.current?.todo as Todo | undefined;
-    const targetStatus = over.data.current?.status;
-    const targetColumn = columns.find((column) => column.status === targetStatus);
-    if (
-      !todo ||
-      !targetColumn ||
-      targetColumn.status === todo.status
-    ) {
-      return;
+  async function handleDeleteTodo() {
+    if (!selectedTodo) return;
+    const todo = selectedTodo;
+    closeDetails();
+    try {
+      await deleteTodoMutation.mutateAsync({ projectId, todoId: todo.id });
+      toast.success(`${todo.key} deleted.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to delete todo.');
     }
+  }
 
+  async function moveTodo(todo: Todo, status: TodoStatus, position: number) {
     setBoardError(null);
     try {
       await moveTodoMutation.mutateAsync({
         projectId,
         todoId: todo.id,
-        data: {
-          sprintId: sprint.id,
-          status: targetColumn.status,
-          position: board[targetColumn.status].filter(
-            (item) => item.id !== todo.id
-          ).length,
-        },
+        data: { sprintId: sprint.id, status, position },
       });
-      await boardQuery.refetch();
     } catch (error) {
       setBoardError(error instanceof Error ? error.message : 'Failed to move todo.');
     }
+  }
+
+  function handleMoveToStatus(todo: Todo, status: TodoStatus) {
+    const position = board[status].filter((item) => item.id !== todo.id).length;
+    void moveTodo(todo, status, position);
+    toast.success(`${todo.key} moved to ${statusLabel(status)}.`);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveDragTodo(null);
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const todo = active.data.current?.todo as Todo | undefined;
+    const targetStatus = over.data.current?.status as TodoStatus | undefined;
+    if (!todo || !targetStatus || !board[targetStatus]) return;
+
+    const targetColumn = board[targetStatus].filter((item) => item.id !== todo.id);
+    const overIndex = over.data.current?.isColumn
+      ? -1
+      : targetColumn.findIndex((item) => item.id === over.id);
+    let position = overIndex < 0 ? targetColumn.length : overIndex;
+
+    if (targetStatus === todo.status) {
+      const oldIndex = board[targetStatus].findIndex((item) => item.id === todo.id);
+      const newIndex = board[targetStatus].findIndex((item) => item.id === over.id);
+      if (newIndex < 0 || newIndex === oldIndex) return;
+      position = newIndex;
+    }
+
+    void moveTodo(todo, targetStatus, position);
   }
 
   const todoSprints = sprints.filter(
@@ -461,10 +609,13 @@ export default function BoardPage() {
             <LinearProgress
               variant="determinate"
               value={progress}
+              aria-label="Sprint progress"
               sx={{ flex: 1, height: 8, borderRadius: 4 }}
             />
             <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: { sm: 'nowrap' } }}>
-              {sprint.stats.donePoints} / {sprint.stats.totalPoints} pts done
+              {sprint.stats.donePoints} / {sprint.stats.totalPoints} pts
+              {' · '}
+              {sprint.stats.doneTodos} / {sprint.stats.totalTodos} todos done
             </Typography>
           </Stack>
         </Paper>
@@ -477,8 +628,28 @@ export default function BoardPage() {
 
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={(event) => void handleDragEnd(event)}
+          collisionDetection={closestCorners}
+          onDragStart={(event) => {
+            const todo = event.active.data.current?.todo;
+            setActiveDragTodo(todo && typeof todo === 'object' ? (todo as Todo) : null);
+          }}
+          onDragCancel={() => setActiveDragTodo(null)}
+          onDragEnd={handleDragEnd}
+          accessibility={{
+            announcements: {
+              onDragStart: ({ active }) =>
+                `Picked up ${(active.data.current?.todo as Todo | undefined)?.key ?? 'todo'}.`,
+              onDragOver: ({ over }) =>
+                over?.data.current?.status
+                  ? `Over ${statusLabel(over.data.current.status as TodoStatus)}.`
+                  : 'Not over a column.',
+              onDragEnd: ({ active, over }) =>
+                over?.data.current?.status
+                  ? `Dropped ${(active.data.current?.todo as Todo | undefined)?.key ?? 'todo'} in ${statusLabel(over.data.current.status as TodoStatus)}.`
+                  : 'Dropped. No change.',
+              onDragCancel: () => 'Move cancelled.',
+            },
+          }}
         >
           <Box
             tabIndex={0}
@@ -502,14 +673,15 @@ export default function BoardPage() {
                 key={status}
                 status={status}
                 label={label}
-                count={board[status].length}
+                todos={board[status]}
               >
                 <Stack spacing={2} sx={{ flex: 1, minHeight: 200 }}>
                   {board[status].map((todo) => (
                     <BoardTodoCard
                       key={todo.id}
                       todo={todo}
-                      onClick={() => setSelectedTodo(todo)}
+                      onOpen={() => setSelectedTodo(todo)}
+                      onMoveToStatus={(target) => handleMoveToStatus(todo, target)}
                     />
                   ))}
                   {board[status].length === 0 && (
@@ -521,6 +693,16 @@ export default function BoardPage() {
               </BoardColumn>
             ))}
           </Box>
+          <DragOverlay>
+            {activeDragTodo ? (
+              <Card
+                variant="outlined"
+                sx={{ cursor: 'grabbing', boxShadow: 6, transform: 'rotate(2deg)' }}
+              >
+                <TodoCardContent todo={activeDragTodo} />
+              </Card>
+            ) : null}
+          </DragOverlay>
         </DndContext>
       </Stack>
 
@@ -528,13 +710,11 @@ export default function BoardPage() {
         open={Boolean(selectedTodo)}
         todo={selectedTodo}
         sprints={todoSprints.map(({ id, name }) => ({ id, name }))}
-        onClose={() => {
-          setSelectedTodo(null);
-          setDetailsError(null);
-          setDetailsFieldErrors({});
-        }}
+        onClose={closeDetails}
         onSave={handleUpdateTodo}
+        onDelete={handleDeleteTodo}
         isSaving={updateTodoMutation.isPending}
+        isDeleting={deleteTodoMutation.isPending}
         fieldErrors={detailsFieldErrors}
         serverError={detailsError}
       />
