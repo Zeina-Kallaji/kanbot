@@ -1,27 +1,30 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  TextField,
-  Box,
   Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Typography,
 } from '@mui/material';
-
-import type {
-  ProjectWithStats,
-  CreateProjectRequest,
-  UpdateProjectRequest,
-} from '../../../types/api';
-
+import type { ProjectWithStats } from '../../../types/api';
 import { useCreateProject } from '../../../hooks/projects/useCreateProject';
 import { useUpdateProject } from '../../../hooks/projects/useUpdateProject';
-
-import { ApiError, fieldErrors } from '../../../api/client';
+import { FormTextField } from '../../../components/form/FormFields';
+import { applyServerErrors } from '../../../lib/forms';
+import {
+  PROJECT_FORM_FIELDS,
+  projectFormDefaults,
+  projectFormSchema,
+  toProjectRequest,
+  type ProjectFormInput,
+  type ProjectFormValues,
+} from '../projectForm';
 
 interface Props {
   open: boolean;
@@ -29,200 +32,120 @@ interface Props {
   onClose: () => void;
 }
 
-export function ProjectFormDialog({
-  open,
-  project,
-  onClose,
-}: Props) {
-  const isEditing = Boolean(project);
-  const navigate = useNavigate();
-
+/** Create (PRJ-2) or edit (PRJ-3) a project. */
+export function ProjectFormDialog({ open, project, onClose }: Props) {
   const createMutation = useCreateProject();
   const updateMutation = useUpdateProject();
-
-  const [name, setName] = useState('');
-  const [key, setKey] = useState('');
-  const [description, setDescription] = useState('');
-
-  const [error, setError] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const isPending =
-    createMutation.isPending || updateMutation.isPending;
-
-  useEffect(() => {
-    if (open) {
-      // Reset form when dialog opens - this is intentional for form initialization
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setName(project?.name ?? '');
-      setKey(project?.key ?? '');
-      setDescription(project?.description ?? '');
-      setError('');
-      setErrors({});
-    }
-  }, [open, project]);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setError('');
-    setErrors({});
-
-    const normalizedName = name.trim();
-    const normalizedKey = key.trim().toUpperCase();
-    const normalizedDescription = description.trim();
-
-    if (!normalizedName) {
-      setErrors({ name: 'Project name is required.' });
-      return;
-    }
-
-    if (normalizedKey && !/^[A-Z]{2,6}$/.test(normalizedKey)) {
-      setErrors({
-        key: 'Key must contain 2–6 English letters.',
-      });
-      return;
-    }
-
-    try {
-      if (project) {
-        const updateData: UpdateProjectRequest = {
-          name: normalizedName,
-          description: normalizedDescription,
-        };
-
-        // Send key only if the user entered a value.
-        if (normalizedKey) {
-          updateData.key = normalizedKey;
-        }
-
-        await updateMutation.mutateAsync({
-          projectId: project.id,
-          data: updateData,
-        });
-      } else {
-        const createData: CreateProjectRequest = {
-          name: normalizedName,
-          description: normalizedDescription,
-        };
-
-        // Backend generates the key when this field is omitted.
-        if (normalizedKey) {
-          createData.key = normalizedKey;
-        }
-
-        const response = await createMutation.mutateAsync(createData);
-        navigate(`/projects/${response.project.id}/backlog`);
-      }
-
-      onClose();
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-        setErrors(fieldErrors(err));
-      } else {
-        setError('Something went wrong. Please try again.');
-      }
-    }
-  }
+  const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <Dialog 
-      open={open} 
-      onClose={isPending ? undefined : onClose}
-      maxWidth="sm"
-      fullWidth
-    >
-      <form onSubmit={handleSubmit}>
-        <DialogTitle>
-          {isEditing ? 'Edit Project' : 'Create New Project'}
-        </DialogTitle>
-
-        <DialogContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 1 }}>
-            {error && (
-              <Alert severity="error" onClose={() => setError('')}>
-                {error}
-              </Alert>
-            )}
-
-            <TextField
-              label="Project Name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              fullWidth
-              autoFocus
-              disabled={isPending}
-              error={Boolean(errors.name)}
-              helperText={errors.name}
-              slotProps={{
-                htmlInput: { maxLength: 80 },
-              }}
-            />
-
-            <Box>
-              <TextField
-                label="Project Key"
-                value={key}
-                onChange={(event) =>
-                  setKey(event.target.value.toUpperCase())
-                }
-                fullWidth
-                disabled={isPending}
-                error={Boolean(errors.key)}
-                helperText={errors.key || 'Auto-generated if empty (2-6 letters)'}
-                placeholder={isEditing ? project?.key : 'e.g., KAN'}
-                slotProps={{
-                  htmlInput: { maxLength: 6 },
-                }}
-              />
-              {isEditing && (
-                <Typography
-                  variant="caption"
-                  color="textSecondary"
-                  sx={{ display: 'block', mt: 0.5, px: 1 }}
-                >
-                  Changing the key does not change existing todo keys
-                </Typography>
-              )}
-            </Box>
-
-            <TextField
-              label="Description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              fullWidth
-              multiline
-              rows={4}
-              disabled={isPending}
-              placeholder="What is this project about?"
-              slotProps={{
-                htmlInput: { maxLength: 500 },
-              }}
-              helperText={`${description.length}/500 characters`}
-            />
-          </Box>
-        </DialogContent>
-
-        <DialogActions sx={{ p: 3, pt: 2 }}>
-          <Button onClick={onClose} disabled={isPending}>
-            Cancel
-          </Button>
-
-          <Button 
-            type="submit" 
-            variant="contained"
-            disabled={isPending}
-          >
-            {isPending
-              ? 'Saving...'
-              : isEditing
-                ? 'Save Changes'
-                : 'Create Project'}
-          </Button>
-        </DialogActions>
-      </form>
+    <Dialog open={open} onClose={isPending ? undefined : onClose} maxWidth="sm" fullWidth>
+      {/* Dialog content unmounts when closed, so each opening starts a fresh form. */}
+      <ProjectForm
+        project={project}
+        onClose={onClose}
+        createMutation={createMutation}
+        updateMutation={updateMutation}
+      />
     </Dialog>
+  );
+}
+
+interface ProjectFormProps extends Omit<Props, 'open'> {
+  createMutation: ReturnType<typeof useCreateProject>;
+  updateMutation: ReturnType<typeof useUpdateProject>;
+}
+
+function ProjectForm({ project, onClose, createMutation, updateMutation }: ProjectFormProps) {
+  const navigate = useNavigate();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { isSubmitting },
+  } = useForm<ProjectFormInput, unknown, ProjectFormValues>({
+    resolver: zodResolver(projectFormSchema),
+    defaultValues: projectFormDefaults(project),
+  });
+  const description = useWatch({ control, name: 'description' }) ?? '';
+  const isEditing = Boolean(project);
+
+  const submit = handleSubmit(async (values) => {
+    setServerError(null);
+    try {
+      const data = toProjectRequest(values);
+      if (project) {
+        await updateMutation.mutateAsync({ projectId: project.id, data });
+      } else {
+        const response = await createMutation.mutateAsync(data);
+        navigate(`/projects/${response.project.id}/backlog`);
+      }
+      onClose();
+    } catch (error) {
+      setServerError(applyServerErrors(error, setError, PROJECT_FORM_FIELDS));
+    }
+  });
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <DialogTitle>{isEditing ? 'Edit Project' : 'Create New Project'}</DialogTitle>
+      <DialogContent>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 1 }}>
+          {serverError && (
+            <Alert severity="error" onClose={() => setServerError(null)}>
+              {serverError}
+            </Alert>
+          )}
+          <FormTextField
+            control={control}
+            name="name"
+            label="Project Name"
+            required
+            fullWidth
+            autoFocus
+            disabled={isSubmitting}
+            slotProps={{ htmlInput: { maxLength: 80 } }}
+          />
+          <Box>
+            <FormTextField
+              control={control}
+              name="key"
+              label="Project Key"
+              fullWidth
+              disabled={isSubmitting}
+              helperText="Auto-generated if empty (2-6 letters)"
+              placeholder={isEditing ? project?.key : 'e.g., KAN'}
+              slotProps={{ htmlInput: { maxLength: 6, style: { textTransform: 'uppercase' } } }}
+            />
+            {isEditing && (
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 0.5, px: 1 }}>
+                Changing the key does not change existing todo keys
+              </Typography>
+            )}
+          </Box>
+          <FormTextField
+            control={control}
+            name="description"
+            label="Description"
+            fullWidth
+            multiline
+            rows={4}
+            disabled={isSubmitting}
+            placeholder="What is this project about?"
+            helperText={`${description.length}/500 characters`}
+            slotProps={{ htmlInput: { maxLength: 500 } }}
+          />
+        </Box>
+      </DialogContent>
+      <DialogActions sx={{ p: 3, pt: 2 }}>
+        <Button onClick={onClose} disabled={isSubmitting}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="contained" disabled={isSubmitting}>
+          {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Project'}
+        </Button>
+      </DialogActions>
+    </form>
   );
 }

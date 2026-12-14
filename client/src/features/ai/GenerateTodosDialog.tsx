@@ -21,6 +21,10 @@ import {
 } from '@mui/material';
 import { AddOutlined, AutoAwesomeOutlined } from '@mui/icons-material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { FormTextField } from '../../components/form/FormFields';
 import { generateTodos } from '../../api/ai';
 import { createTodos } from '../../api/todos';
 import { projectKeys } from '../../hooks/projects/projectKeys';
@@ -35,6 +39,16 @@ import {
 } from '../../types/api';
 
 const STORY_POINTS: (StoryPoints | '')[] = ['', 1, 2, 3, 5, 8, 13];
+
+/** Same limits as POST /ai/generate-todos. */
+const generateSchema = z.object({
+  prompt: z.string().trim().min(3, 'Describe the feature in at least 3 characters.').max(2000, 'Keep the description under 2000 characters.'),
+  count: z
+    .string()
+    .refine((value) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 10, 'Choose 1 to 10 todos.'),
+});
+
+type GenerateForm = z.infer<typeof generateSchema>;
 
 interface DraftItem {
   id: number;
@@ -60,12 +74,16 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const queryClient = useQueryClient();
-  const [prompt, setPrompt] = useState('');
-  const [count, setCount] = useState(5);
+  const { control, handleSubmit } = useForm<GenerateForm>({
+    resolver: zodResolver(generateSchema),
+    defaultValues: { prompt: '', count: '5' },
+  });
+  const prompt = useWatch({ control, name: 'prompt' });
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
 
   const generate = useMutation({
-    mutationFn: () => generateTodos(projectId, { prompt: prompt.trim(), count }),
+    mutationFn: (values: GenerateForm) =>
+      generateTodos(projectId, { prompt: values.prompt, count: Number(values.count) }),
     onSuccess: (response) =>
       setDrafts(response.todos.map((draft, id) => ({ id, selected: true, draft }))),
   });
@@ -92,6 +110,7 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
   });
 
   const pending = generate.isPending || add.isPending;
+  const runGenerate = handleSubmit((values) => generate.mutate(values));
   const error = add.error ?? generate.error;
   const selected = drafts.filter((item) => item.selected);
 
@@ -138,7 +157,7 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
                 <Button
                   color="inherit"
                   size="small"
-                  onClick={() => (add.error ? add.mutate(selected) : generate.mutate())}
+                  onClick={() => (add.error ? add.mutate(selected) : void runGenerate())}
                 >
                   Try again
                 </Button>
@@ -147,28 +166,26 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
               {error.message}
             </Alert>
           )}
-          <TextField
+          <FormTextField
+            control={control}
+            name="prompt"
             label="Describe a feature…"
             multiline
             minRows={2}
             fullWidth
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
             disabled={pending || drafts.length > 0}
+            slotProps={{ htmlInput: { maxLength: 2000 } }}
             sx={{
               mt: '8px',
               '& .MuiOutlinedInput-root': { backgroundColor: 'background.paper' },
               '& .MuiOutlinedInput-notchedOutline legend': { height: '14px' },
             }}
           />
-          <TextField
+          <FormTextField
+            control={control}
+            name="count"
             label="Number of todos"
             type="number"
-            value={count}
-            onChange={(event) => {
-              const value = Number(event.target.value);
-              setCount(Number.isInteger(value) ? Math.max(1, Math.min(10, value)) : 5);
-            }}
             slotProps={{ htmlInput: { min: 1, max: 10 } }}
             disabled={pending || drafts.length > 0}
             sx={{ width: 260, maxWidth: '100%', alignSelf: 'flex-start', ...paperFieldSx }}
@@ -299,7 +316,7 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
         {drafts.length === 0 ? (
           <Button
             variant="contained"
-            onClick={() => generate.mutate()}
+            onClick={() => void runGenerate()}
             disabled={pending || prompt.trim().length < 3}
             startIcon={generate.isPending ? <CircularProgress size={16} /> : <AutoAwesomeOutlined />}
           >

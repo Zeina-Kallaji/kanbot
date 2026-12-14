@@ -10,18 +10,18 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
-  FormControl,
   IconButton,
-  InputLabel,
   LinearProgress,
-  MenuItem,
-  Select,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import { AddOutlined, AutoAwesomeOutlined, CloseOutlined } from '@mui/icons-material';
 import { useMutation } from '@tanstack/react-query';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { FormSelect, FormTextField } from '../../components/form/FormFields';
 import { planSprint } from '../../api/ai';
 import { useSprintMutations } from '../../hooks/sprints/useSprintMutations';
 import { useSprints } from '../../hooks/sprints/useSprints';
@@ -46,8 +46,24 @@ const fieldSx = {
 
 const parseCapacity = (value: string) => {
   const capacity = Number(value);
-  return Number.isInteger(capacity) && capacity >= 1 && capacity <= 200 ? capacity : null;
+  return value.trim() !== '' && Number.isInteger(capacity) && capacity >= 1 && capacity <= 200
+    ? capacity
+    : null;
 };
+
+/** Same limits as POST /ai/plan-sprint. */
+const planSprintSchema = z.object({
+  capacity: z.string().refine((value) => parseCapacity(value) !== null, 'Capacity must be a whole number from 1 to 200.'),
+  sprintLengthWeeks: z.enum(['1', '2', '3', '4']),
+  focus: z.string().trim().max(300, 'Focus must be 300 characters or less'),
+});
+
+type PlanSprintForm = z.infer<typeof planSprintSchema>;
+
+const SPRINT_LENGTH_SELECT = SPRINT_LENGTH_OPTIONS.map((weeks) => ({
+  value: String(weeks),
+  label: `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`,
+}));
 
 /** Backlog todos with the suggested ones first, in the suggested order. */
 function orderBySuggestion(todos: Todo[], plan: PlanSprintResponse | null) {
@@ -76,10 +92,11 @@ interface PlanSprintDialogProps {
  * and goal, then create a planned sprint with the checked todos.
  */
 export default function PlanSprintDialog({ projectId, open, onClose, onCreated }: PlanSprintDialogProps) {
-  const [capacityText, setCapacityText] = useState('21');
-  const [sprintLengthWeeks, setSprintLengthWeeks] = useState(2);
-  const [focus, setFocus] = useState('');
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const { control, handleSubmit } = useForm<PlanSprintForm>({
+    resolver: zodResolver(planSprintSchema),
+    defaultValues: { capacity: '21', sprintLengthWeeks: '2', focus: '' },
+  });
+  const capacityText = useWatch({ control, name: 'capacity' });
   const [plan, setPlan] = useState<PlanSprintResponse | null>(null);
   const [goal, setGoal] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -90,11 +107,11 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
   const { create: createSprint } = useSprintMutations();
 
   const suggest = useMutation({
-    mutationFn: (capacity: number) =>
+    mutationFn: (values: PlanSprintForm) =>
       planSprint(projectId, {
-        capacity,
-        sprintLengthWeeks,
-        ...(focus.trim() ? { focus: focus.trim() } : {}),
+        capacity: Number(values.capacity),
+        sprintLengthWeeks: Number(values.sprintLengthWeeks),
+        ...(values.focus ? { focus: values.focus } : {}),
       }),
     onSuccess: (response) => {
       setPlan(response);
@@ -112,15 +129,10 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
   const pending = suggest.isPending || createSprint.isPending;
   const requestError = createSprint.error ?? suggest.error;
 
-  function handleSuggest() {
-    if (capacity === null) {
-      setValidationError('Capacity must be a whole number from 1 to 200.');
-      return;
-    }
-    setValidationError(null);
+  const handleSuggest = handleSubmit((values) => {
     createSprint.reset();
-    suggest.mutate(capacity);
-  }
+    suggest.mutate(values);
+  });
 
   function handleCreate() {
     if (!plan || pending) return;
@@ -173,22 +185,22 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
       </DialogTitle>
       <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 2.5, pb: 2.5 }}>
         <Stack spacing={2.5}>
-          {(validationError || requestError) && (
+          {requestError && (
             <Alert
               severity="error"
               action={
-                requestError ? (
+                (
                   <Button
                     color="inherit"
                     size="small"
-                    onClick={() => (createSprint.error ? handleCreate() : handleSuggest())}
+                    onClick={() => (createSprint.error ? handleCreate() : void handleSuggest())}
                   >
                     Try again
                   </Button>
-                ) : undefined
+                )
               }
             >
-              {validationError ?? requestError?.message}
+              {requestError.message}
             </Alert>
           )}
           <Box
@@ -205,44 +217,38 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
               pt: 2,
             }}
           >
-            <TextField
+            <FormTextField
+              control={control}
+              name="capacity"
               label="Capacity (story points)"
               type="number"
               required
               fullWidth
-              value={capacityText}
-              onChange={(event) => setCapacityText(event.target.value)}
               slotProps={{ htmlInput: { min: 1, max: 200, step: 1 } }}
               disabled={pending}
               sx={fieldSx}
             />
-            <FormControl fullWidth disabled={pending} sx={fieldSx}>
-              <InputLabel id="sprint-length-label">Sprint Length</InputLabel>
-              <Select
-                labelId="sprint-length-label"
+            <Box sx={fieldSx}>
+              <FormSelect
+                control={control}
+                name="sprintLengthWeeks"
                 label="Sprint Length"
-                value={sprintLengthWeeks}
-                onChange={(event) => setSprintLengthWeeks(Number(event.target.value))}
-              >
-                {SPRINT_LENGTH_OPTIONS.map((weeks) => (
-                  <MenuItem key={weeks} value={weeks}>
-                    {weeks} {weeks === 1 ? 'week' : 'weeks'}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <TextField
+                options={SPRINT_LENGTH_SELECT}
+                disabled={pending}
+              />
+            </Box>
+            <FormTextField
+              control={control}
+              name="focus"
               label="Focus / goal (optional)"
-              value={focus}
               fullWidth
-              onChange={(event) => setFocus(event.target.value)}
               slotProps={{ htmlInput: { maxLength: 300 } }}
               disabled={pending}
               sx={fieldSx}
             />
             <Button
               variant="contained"
-              onClick={handleSuggest}
+              onClick={() => void handleSuggest()}
               disabled={pending}
               startIcon={suggest.isPending ? <CircularProgress size={16} /> : <AutoAwesomeOutlined />}
               sx={{ minHeight: 40, whiteSpace: 'nowrap' }}
