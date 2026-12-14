@@ -1,501 +1,198 @@
 # Kanbot Client
 
-> **Kanbot** (kanban + bot): *Your sprint board with an AI teammate.*
-> 
-> Frontend application for Kanbot - a personal todo app organized around agile sprints with an AI assistant.
+Kanbot is an Agile task-management application for organizing work around projects, backlogs, and sprints. This directory contains its React and TypeScript single-page application.
 
----
+## Project Overview
 
-## Table of Contents
+Kanbot's main workflow is:
 
-- [Getting Started](#getting-started)
-- [Design System](#design-system)
-- [Architecture](#architecture)
-- [Day 1 Implementation Status](#day-1-implementation-status)
-- [Known Issues](#known-issues)
+1. Select or create a project.
+2. Organize work in the project's backlog, including todo type, priority, and story points.
+3. Group todos into planned sprints and start a sprint.
+4. Track sprint work on the board through **To do**, **In progress**, **In review**, and **Done**.
+5. Review sprint progress and completion history.
 
----
+The client also integrates with the backend's AI endpoints for todo generation, sprint planning, sprint summaries, and an AI chat assistant. AI behavior depends on backend configuration; the client displays when the backend reports that it is using its mock mode.
 
-## Getting Started
+## Technologies Used
 
-### Prerequisites
+| Technology | Use in Kanbot | Why it fits this client |
+|---|---|---|
+| React 19 | Component-based pages, reusable UI, and interactive state | Keeps feature views and shared controls composable. |
+| TypeScript | Application code and API contract types | Helps keep forms, requests, and UI logic aligned with structured project, sprint, and todo data. |
+| Vite 8 | Local development server, hot updates, and production bundling | Provides a fast feedback loop and a straightforward production build. |
+| Material UI (MUI) 9 | Interface components, icons, responsive styling, and theming | Supplies consistent accessible building blocks and integrates with the app's centralized theme. |
+| React Router | Browser routes and guest/protected route guards | Supports the nested project workflow and preserves return destinations when authentication is required. |
+| TanStack Query | API-backed query caching, loading/error state, and mutations | Coordinates server state and cache invalidation when projects, todos, or sprints change. |
+| Native Fetch API | HTTP requests in `src/api/client.ts` | Avoids an extra HTTP dependency while a shared wrapper handles JSON, authorization, and API errors. |
+| dnd-kit | Drag-and-drop for backlog and sprint board todos | Provides pointer and keyboard sensors for reordering and moving work through the workflow. |
+| React Hook Form and Zod | Login, registration, and form validation | Separates form state from validation schemas and supports field-level validation messages. |
+| date-fns | Sprint date formatting and date calculations | Handles date display and sprint timing without custom date arithmetic. |
+| react-markdown | Rendering assistant and sprint-summary responses | Displays formatted AI responses as Markdown without enabling raw HTML rendering. |
+| Sonner | Toast notifications | Provides concise feedback for actions and session events. |
+| Emotion | MUI styling engine | Supports MUI's theme-aware `sx` and component styling. |
 
-- Node.js 18+ and npm
-- The Kanbot backend running on `http://localhost:4000/api`
+Axios and Zustand are present in the dependency manifest but are not used by the current client implementation, so they are not part of the active architecture described here.
 
-### Installation
+## UI Library and Design Decisions
 
-```bash
-cd client
-npm install
-```
+### Material UI and the theme
 
-### Environment Variables
+MUI is the main component and styling system. Its components provide established interaction patterns for forms, menus, dialogs, chips, navigation, and responsive layouts. Using one library for those patterns reduces one-off styling and helps keep behavior consistent across feature areas.
 
-Create a `.env` file (or use the existing one):
+The theme is created by `createAppTheme()` in `src/theme/theme.ts`. It defines separate light and dark palettes, typography, spacing, shape, and mode-aware component overrides. Custom semantic colors are typed through `src/theme/theme-augmentation.ts` and accessed through MUI's active theme rather than duplicated in individual components.
+
+The theme provider in `src/theme/ThemeModeProvider.tsx`:
+
+- Starts with the saved `kanbot_theme_mode` preference, or follows the operating-system color preference when no choice is saved.
+- Persists a manual choice and synchronizes it to other tabs.
+- Updates the document color scheme and browser theme color when the mode changes.
+- Creates and memoizes the MUI theme for the active mode.
+
+An inline initialization script in `index.html` sets the initial document theme before the client bundle runs to reduce a flash of the wrong color scheme. Global CSS variables in `src/index.css` mirror the theme for browser-level styling such as page backgrounds, links, focus rings, scrollbars, and text selection.
+
+### Palette, labels, and typography
+
+Kanbot's brand uses a deep blue as its primary accent, with neutral surfaces and restrained borders. Dark mode uses blue-slate backgrounds and lighter text and controls rather than simply inverting the light palette.
+
+Todo type and priority colors are centralized in the theme and consumed by the shared `TodoLabels` component. Task, Story, and Bug have distinct type colors; Urgent, High, Medium, and Low use distinct priority colors. Light mode retains its pastel labels, including the softer coral for Urgent. Dark mode uses separate muted backgrounds with readable text, borders, and icons. Destructive actions use the separate MUI error palette.
+
+Inter is the preferred font, with system font fallbacks. The theme sets a consistent heading and body type scale, a six-pixel MUI spacing unit, and shared shape and component defaults. Reusable components such as dialogs, loading/error states, page headers, and labels keep common interface patterns consistent while allowing feature-specific content.
+
+### Responsive layout and usability
+
+MUI breakpoints and responsive `sx` values adapt the sidebar, headers, forms, dialogs, sprint views, and board layout to narrower screens. The authenticated layout uses a permanent sidebar on larger screens and a temporary navigation drawer with a compact header on mobile. Backlog and sprint lists use wrapping/grid layouts; board columns adapt to the available viewport rather than requiring one fixed desktop arrangement.
+
+The app includes semantic controls and labels, keyboard-focus styling, accessible names for icon controls, confirmation dialogs for destructive actions, and a keyboard sensor for board drag-and-drop. Touch dragging uses a press-and-hold activation constraint so ordinary movement is less likely to start a drag immediately.
+
+### Light and dark mode
+
+The theme toggle is available in authenticated page headers and mobile navigation, and on the login, registration, and not-found screens. It exposes an accessible label and pressed state, has reduced-motion handling, and updates the active MUI theme without a page reload. The preference is persisted under `kanbot_theme_mode`; when no preference has been set, the client follows the operating system's light/dark setting.
+
+## Main Features and Implementation Status
+
+The following features are implemented in the current client and are backed by API modules and feature views. Their ability to load or persist data requires a compatible backend.
+
+| Feature | Current client capability |
+|---|---|
+| Authentication | Registration, login, session restoration, protected and guest routes, logout, and handling for unauthorized/expired sessions. |
+| Projects | List and search projects; create, edit, delete, switch the current project, and see project-level summary information. |
+| Backlog | Browse and search backlog todos, filter by priority/type, quickly create todos, and open todo details for editing. Planned sprint sections are also shown from the backlog view. |
+| Todo management | Create, edit, move/reorder, and delete todos; set type, priority, status, and story points. The backlog and board share todo details and label components. |
+| Sprint management | Create, edit, delete, and start planned sprints; view sprint details and complete active sprints. |
+| Active sprint board | View work in four status columns, drag todos between statuses, open todo details, and review sprint progress. |
+| Sprint history and statistics | Select sprints and review dates, completion statistics, todo details, and available summaries. |
+| AI assistance | Request todo drafts, choose drafts to add to the backlog, request sprint plans and create a sprint from a plan, chat with the assistant, and generate or view sprint summaries. |
+| Themes and responsive UI | Switch between light and dark modes and use the project, backlog, sprint, and board views at smaller and larger screen sizes. |
+
+AI calls are made to backend endpoints; the frontend does not call an AI provider directly. The backend can report a built-in mock mode or a configured model-backed mode. The chat transcript is held in client component state and is not presented as a persistent conversation history.
+
+## Prerequisites
+
+- Node.js **20.19+** or **22.12+** is required by the installed Vite 8 toolchain. The server package also specifies Node.js 20 or newer.
+- npm, used with the checked-in `package-lock.json`.
+- The Kanbot backend running for authentication and API-backed project, todo, sprint, and AI features.
+- Internet access is needed to load Inter from Google Fonts unless the font is otherwise available through the browser cache or network environment.
+
+The client uses `VITE_API_URL` as its API base URL. If it is unset, the code defaults to `http://localhost:4000/api`. Create `client/.env` when you need to point the client at another backend:
 
 ```env
 VITE_API_URL=http://localhost:4000/api
 ```
 
-### Development
+Vite exposes `VITE_` variables to browser code. Do not put API keys, passwords, or other secrets in this client environment file.
+
+## Run the Frontend Locally
+
+From the repository root, install the client dependencies and start the development server:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Open the URL printed by Vite (by default, <http://localhost:5173>).
+
+Start the backend separately in another terminal. The server's README documents its environment setup and scripts; its development server defaults to <http://localhost:4000/api>. For the repository's current server setup:
+
+```bash
+cd server
+npm install
+```
+
+Configure `server/.env` from `server/.env.example` as needed, then run:
 
 ```bash
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173`
+The backend's AI provider settings are server-side. The backend documentation describes its built-in mock mode when no AI key is configured; real model-backed requests require appropriate backend configuration. Do not copy backend secrets into the frontend.
 
-### Build
+## Build and Validation
 
-```bash
-npm run build
+Run these commands from `client/`:
+
+| Command | Purpose |
+|---|---|
+| `npm run build` | Runs the TypeScript project build (`tsc -b`) and creates the production Vite bundle in `dist/`. |
+| `npm run lint` | Runs ESLint across the client. |
+| `npm run preview` | Serves the already-built production bundle locally for preview. |
+
+There is no frontend test script or frontend test runner configured in `client/package.json`.
+
+## Project Structure
+
+```text
+client/
+├── public/                 # Static assets served as-is
+├── src/
+│   ├── api/                # Fetch wrapper and auth/project/todo/sprint/AI API functions
+│   ├── components/         # Shared controls, labels, dialogs, and layout components
+│   │   └── layout/         # Headers, sidebar-related elements, and toast integration
+│   ├── features/           # Feature screens and feature-specific components
+│   │   ├── ai/
+│   │   ├── auth/
+│   │   ├── backlog/
+│   │   ├── board/
+│   │   ├── projects/
+│   │   └── sprints/
+│   ├── hooks/              # Query hooks, mutations, and feature data helpers
+│   ├── layouts/            # Authenticated and root layout components
+│   ├── lib/                # Shared utilities, including toast helpers
+│   ├── pages/              # Standalone route pages such as not-found
+│   ├── theme/              # MUI theme, palette typing, and theme mode state
+│   ├── types/              # Shared API and domain types
+│   ├── main.tsx            # React entry point and top-level providers
+│   ├── router.tsx          # Browser route definitions and route guards
+│   └── index.css           # Global reset and theme-aware CSS variables
+├── index.html              # HTML shell and early theme initialization
+├── package.json            # Dependencies and scripts
+└── vite.config.ts          # Vite configuration
 ```
 
-### Lint
+`src/main.tsx` mounts the theme and query providers and the router. `src/App.tsx` installs the authentication provider around routed content. Route definitions are centralized in `src/router.tsx`; individual feature folders own their page-specific UI, while shared components and hooks are reused across routes.
 
-```bash
-npm run lint
-```
+## Backend Integration
 
----
+`src/api/client.ts` is the shared HTTP layer. It uses the Fetch API, reads `VITE_API_URL` (or its localhost default), serializes JSON requests, and attaches the saved session token to protected requests. It converts API error responses into a typed `ApiError`, including field-level validation details where supplied, and handles unauthorized responses through a registered authentication callback.
 
-## Design System
+Feature API modules in `src/api/` define typed requests for authentication, projects, todos, sprints, and AI. TanStack Query hooks use those functions to load server state, run mutations, and invalidate or update related cached data after changes. The main endpoint groups used by the client include:
 
-### UI Library Choice: Material-UI (MUI) v5
+- `/auth/*` for registration, login, and the current user.
+- `/projects/*`, `/todos/*`, and `/sprints/*` for project and work management.
+- `/ai/*` and project/sprint AI routes for assistant status, todo generation, sprint planning, chat, and sprint summaries.
 
-**Why MUI?**
+The AI interface is a client for the backend's AI routes. Model provider configuration, keys, and mock-versus-real execution are managed by the backend.
 
-- **Comprehensive Component Library**: MUI provides a complete set of pre-built, accessible components that align with modern design standards
-- **Excellent TypeScript Support**: First-class TypeScript support with strong typing throughout
-- **Theme Customization**: Powerful theming system allows complete customization while maintaining consistency
-- **Accessibility Built-in**: Components follow WCAG guidelines with proper ARIA attributes, keyboard navigation, and focus management
-- **Production-Ready**: Battle-tested in thousands of applications with excellent documentation
-- **Active Development**: Regular updates, security patches, and community support
+## Known Issues and Limitations
 
-### Visual Design Direction
+- No frontend test command or automated frontend test suite is configured in the client package.
+- API-dependent functionality requires the backend to be running and reachable at the configured API URL.
+- AI output depends on backend mode and configuration; mock mode is not the same as a live model response.
+- The client code does not persist the AI chat transcript as conversation history.
 
-**Modern Minimal SaaS Dashboard**
-
-The design follows a professional, clean, and organized aesthetic inspired by products like Linear, Asana, and Notion, while maintaining its own visual identity.
-
-**Design Principles:**
-- Clear visual hierarchy
-- Balanced whitespace
-- Consistent alignment
-- Subtle borders and restrained shadows
-- Practical and functional layouts
-- No unnecessary decorations or animations
-- Professional color usage
-
-### Color Palette
-
-#### Primary Blue
-```
-Main:        #3156A3
-Dark:        #243F7C
-Light:       #5578C7
-Soft:        #EAF0FF (backgrounds)
-Hover:       #294A91
-```
-
-#### Secondary Blue
-```
-Main:        #6686C9
-Light:       #DCE7FA
-Soft:        #F1F5FC
-```
-
-#### Green Brand Accent
-Used selectively for brand identity, success states, and completed items:
-```
-Main:        #269B75
-Dark:        #197B5C
-Light:       #DDF4EA (backgrounds)
-Soft:        #EFF9F4
-```
-
-#### Neutral Colors
-```
-Main Background:      #F6F8FC
-Surface:              #FFFFFF
-Surface Secondary:    #F9FAFD
-Border:               #E5EAF2
-Border Strong:        #D5DCE8
-Text Main:            #202B3C
-Text Secondary:       #667085
-Text Muted:           #98A2B3
-```
-
-#### Semantic Colors
-```
-Success:    #269B75
-Warning:    #D99A36
-Error:      #D95D68
-Info:       #4D82C5
-```
-
-All semantic colors have corresponding light tinted backgrounds for alerts and status labels.
-
-### Typography
-
-**Primary Font:** Inter (loaded from Google Fonts)
-
-**Fallback Stack:** 
-```
-'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif
-```
-
-**Type Scale:**
-- Page title (h1): 30px, semibold
-- Section title (h2): 20px, semibold
-- Card title (h3): 16px, semibold
-- Subsection (h4): 15px, medium
-- Body text: 15px, regular
-- Secondary text: 14px, regular
-- Small labels: 12px, regular
-
-### Spacing Scale
-
-**Base unit:** 8px
-
-The theme uses MUI's default spacing function where `spacing(1) = 8px`.
-
-Common spacing values:
-- 1 = 8px
-- 2 = 16px
-- 3 = 24px
-- 4 = 32px
-- 6 = 48px
-- 8 = 64px
-
-### Border Radius
-
-- Default (inputs, buttons): 8px
-- Cards: 12px
-- Dialogs: 12px
-- Small elements (chips, badges): 6px
-
-### Shadows
-
-Shadows are subtle and used sparingly:
-- Card: `0 1px 3px rgba(32, 43, 60, 0.06)`
-- Paper (elevated): `0 2px 8px rgba(32, 43, 60, 0.1)`
-- Dialog: `0 8px 24px rgba(32, 43, 60, 0.15)`
-
-### Icon Strategy
-
-**Primary:** `@mui/icons-material` for all standard interface icons
-
-**Guidelines:**
-- Use professional, consistent icons
-- Maintain consistent visual weight
-- Standard size: 20px for navigation and buttons
-- Compact size: 18px for tight spaces
-- Large size: 24px for emphasis
-- Never use emojis or Unicode symbols as icons
-
-**Common Icons Used:**
-- Dashboard, FolderOpen, ViewKanban, CalendarMonth
-- Search, Settings, Notifications, MoreVert
-- Add, Edit, Delete, Check, Close
-- ErrorOutline, Home, SearchOff
-
-### Responsive Layout Principles
-
-**Breakpoints:**
-- Desktop: 1024px+ (full layout)
-- Tablet: 768px - 1023px (sidebar collapses, horizontal scroll on board)
-- Mobile: < 768px (bonus - not required for Day 1)
-
-**Future Dashboard Layout:**
-- Sidebar width: ~240px
-- Main content padding: 28-32px
-- Header height: ~64px
-
-### Component Styling Guidelines
-
-**Buttons:**
-- Use `variant="contained"` for primary actions
-- Use `variant="outlined"` for secondary actions
-- Use `variant="text"` for tertiary/minimal actions
-- Always include hover, focus, disabled, and loading states
-
-**Form Fields:**
-- Consistent height across all inputs
-- Clear labels above fields (not floating)
-- Visible focus states
-- Helpful error messages below fields
-- Proper error styling with helper text
-
-**Cards:**
-- White background with subtle border
-- Light shadow only when necessary
-- Consistent padding (24px typical)
-- Clear visual separation between sections
-
-### Accessibility
-
-**Standards:** WCAG 2.1 Level AA
-
-**Implementation:**
-- Semantic HTML elements (`<main>`, `<nav>`, `<button>`)
-- All form fields have associated `<label>` elements
-- Visible focus indicators (2px solid primary color with 2px offset)
-- Color is never the only signal (icons or text accompany status colors)
-- Keyboard navigation for all interactive elements
-- Skip-to-main-content link for keyboard users
-- Screen reader only text via `.sr-only` utility class
-- Focus trap in dialogs with Esc to close
-
----
-
-## Architecture
-
-### Tech Stack
-
-| Concern | Library | Version | Why |
-|---------|---------|---------|-----|
-| Framework | React | 19 | Latest stable with concurrent features |
-| Language | TypeScript | 6.0 | Strict mode, no `any` without justification |
-| Build Tool | Vite | 8 | Fast HMR, optimized builds |
-| Routing | React Router | 8 | Standard routing with v6+ data APIs |
-| UI Library | Material-UI | 9 | Comprehensive, accessible, themeable |
-| Forms | react-hook-form + zod | 7 + 4 | Type-safe validation, excellent DX |
-| Server State | TanStack Query | 5 | Caching, loading/error states, optimistic updates |
-| HTTP Client | fetch (native) | - | Built-in, wrapped for error handling |
-| Drag & Drop | @dnd-kit | 6 | Accessible, keyboard-friendly (Day 4+) |
-| Markdown | react-markdown | 10 | AI responses, no raw HTML |
-| Dates | date-fns | 4 | Lightweight, tree-shakeable |
-| Notifications | sonner | latest | Toast notifications |
-
-### Folder Structure
-
-```
-client/src/
-├── main.tsx                    # App entry point, providers
-├── router.tsx                  # Route definitions
-├── index.css                   # Global styles
-├── theme/
-│   └── theme.ts               # MUI theme configuration
-├── types/
-│   └── api.ts                 # API contract (copied from server)
-├── api/
-│   ├── client.ts              # HTTP client with error handling
-│   └── auth.ts                # Auth API functions
-├── lib/
-│   └── toast.tsx              # Toast notification utility
-├── hooks/                      # TanStack Query hooks (Day 2+)
-├── components/                 # Reusable UI components
-│   ├── ConfirmDialog.tsx
-│   ├── EmptyState.tsx
-│   ├── ErrorState.tsx
-│   └── LoadingSpinner.tsx
-├── features/
-│   └── auth/                  # Auth feature module
-│       ├── AuthContext.tsx    # Auth context & hook
-│       ├── AuthProvider.tsx   # Auth state management
-│       ├── ProtectedRoute.tsx # Auth guard for private routes
-│       ├── GuestRoute.tsx     # Auth guard for guest routes
-│       ├── LoginPage.tsx      # Login page
-│       ├── RegisterPage.tsx   # Register page
-│       └── index.ts           # Feature exports
-└── pages/
-    └── NotFoundPage.tsx       # 404 page
-```
-
-**Future structure (Day 2+):**
-- `features/projects/` - Projects list and forms
-- `features/backlog/` - Backlog view and todos
-- `features/board/` - Active sprint board
-- `features/sprints/` - Sprint history and management
-- `features/todos/` - Todo details dialog
-- `features/ai/` - AI assistant panel and dialogs
-
-### API Client Design
-
-**File:** `src/api/client.ts`
-
-**Core Features:**
-- Base URL from environment variable
-- Automatic JSON content type
-- JWT token from localStorage in Authorization header
-- ApiError class with status, code, message, and validation details
-- `fieldErrors()` helper maps validation errors to form fields
-- 401 handling: calls registered callback to clear session and redirect
-- Network error handling with user-friendly messages
-- Type-safe with TypeScript generics
-
-**Usage:**
-```typescript
-import { api } from '../api/client';
-
-const data = await api.get<ProjectListResponse>('/projects');
-const project = await api.post<Project>('/projects', { name: 'New Project' });
-```
-
-### State Management Strategy
-
-**Server State:** TanStack Query
-- All data from the API lives in React Query cache
-- Query keys: `['projects']`, `['project', id]`, `['todos', projectId]`, etc.
-- Mutations invalidate related queries
-- Optimistic updates for drag-and-drop
-
-**Auth State:** React Context
-- Token in localStorage
-- User object in AuthContext
-- Startup: validate token with GET /auth/me
-- 401: clear session and redirect with toast notification
-
-**UI State:** Component state (useState) or URL params
-- Dialog open/closed
-- Form inputs
-- Filters (may use URL search params)
-
-**No Redux or Zustand needed** - TanStack Query handles server state, Context handles auth, local state handles UI.
-
----
-
-## Day 1 Implementation Status
-
-### Completed ✅
-
-#### Task 1: MUI Theme & Design System
-- ✅ Centralized theme at `src/theme/theme.ts`
-- ✅ Blue/green color palette with semantic colors
-- ✅ Inter font family
-- ✅ 8px spacing scale
-- ✅ Consistent border radius (8-12px)
-- ✅ Button variants (contained, outlined, text)
-- ✅ Form input styling
-- ✅ Card and Paper styling
-- ✅ Dialog styling
-- ✅ Alert and Snackbar styling
-- ✅ Accessible focus states
-
-#### Task 2: Global Styles
-- ✅ Inter font loading from Google Fonts
-- ✅ CSS reset
-- ✅ Body background (#F6F8FC)
-- ✅ Custom scrollbar styling
-- ✅ Focus-visible for accessibility
-- ✅ Utility classes (truncate, line-clamp)
-
-#### Task 3: Foundation Components
-- ✅ ConfirmDialog - Reusable confirmation modal
-- ✅ EmptyState - Empty list/view placeholder
-- ✅ ErrorState - Error display with retry
-- ✅ LoadingSpinner - Loading indicator
-- ✅ Toast utility (sonner library)
-
-#### Task 4: API Client
-- ✅ `src/api/client.ts` - HTTP wrapper with fetch
-- ✅ ApiError class with structured errors
-- ✅ fieldErrors() helper for form validation
-- ✅ 401 unauthorized callback mechanism
-- ✅ Network error handling
-- ✅ `src/api/auth.ts` - register(), login(), me()
-
-#### Task 5: Auth Provider
-- ✅ `src/features/auth/AuthProvider.tsx`
-- ✅ Token persistence in localStorage
-- ✅ Startup token validation (GET /auth/me)
-- ✅ Session expiration handling
-- ✅ Full-page loading during initialization
-- ✅ useAuth() hook for accessing auth state
-
-#### Task 6: Router & Guards
-- ✅ `src/router.tsx` - Route definitions
-- ✅ ProtectedRoute - Redirects to /login if not authenticated
-- ✅ GuestRoute - Redirects to /projects if authenticated
-- ✅ Redirect parameter support (?redirect=)
-- ✅ 404 NotFoundPage
-
-#### Task 7: Login Page
-- ✅ `src/features/auth/LoginPage.tsx`
-- ✅ react-hook-form + zod validation
-- ✅ Email and password fields
-- ✅ Client validation (required, valid email)
-- ✅ Server error display (401 shows above form)
-- ✅ Loading state on submit
-- ✅ Redirect to original URL or /projects
-- ✅ Link to register page
-
-#### Task 8: Register Page
-- ✅ `src/features/auth/RegisterPage.tsx`
-- ✅ react-hook-form + zod validation
-- ✅ Name, email, password, confirm password fields
-- ✅ Client validation (all required, valid email, password ≥8 chars, passwords match)
-- ✅ Server errors mapped to fields
-- ✅ 409 duplicate email shown under email field
-- ✅ Loading state prevents double submission
-- ✅ Auto-login on success
-
-#### Task 9: Logo Integration
-- ✅ Copied kanbot-logo.svg to client/public
-- ✅ Copied kanbot-icon.svg to client/public
-- ✅ Integrated logo in LoginPage
-- ✅ Integrated logo in RegisterPage
-
-#### Task 10: Documentation
-- ✅ This README with complete design system documentation
-
-### Day 1 Acceptance Criteria
-
-#### AUTH-1: Register ✅
-- ✅ Form: name, email, password, confirm password
-- ✅ Client validation: all required, valid email, password ≥8 chars, confirm matches
-- ✅ Server errors show under fields
-- ✅ 409 shows "An account with this email already exists" under email
-- ✅ Submit button has loading state
-- ✅ No double submission
-- ✅ On success, user is signed in and goes to /projects
-
-#### AUTH-2: Log in ✅
-- ✅ Form: email, password
-- ✅ 401 shows server message above form
-- ✅ On success, go to ?redirect= or /projects
-
-#### AUTH-3: Stay logged in ✅
-- ✅ Token persisted in localStorage
-- ✅ On app start, GET /auth/me is called
-- ✅ Full-page loader during validation
-- ✅ Success → signed in
-- ✅ 401 → token cleared, login shown
-
-#### AUTH-4: Log out ✅
-- ✅ Available via useAuth().logout()
-- ✅ Clears token and cached data
-- ✅ Navigates to /login
-
-#### AUTH-5: Auth guard ✅
-- ✅ Unauthenticated users redirected to /login?redirect=<page>
-- ✅ Authenticated users redirected from /login to /projects
-
-#### AUTH-6: Expired session ✅
-- ✅ Any 401 (except login) clears session
-- ✅ Redirects to /login?redirect=<current>
-- ✅ Shows toast: "Your session has expired"
-
----
-
-## Known Issues
-
-None at this time. Day 1 implementation is complete and all auth features are working as specified.
-
----
-
-## Next Steps (Day 2+)
-
-- **Day 2:** App shell (sidebar, header), Projects page (list, create, edit, delete)
-- **Day 3:** Backlog page, todo details dialog, search and filters
-- **Day 4:** Planned sprints, drag and drop, start sprint
-- **Day 5:** Board view, sprint completion, sprint history
-- **Day 6:** AI assistant (chat, generate todos, plan sprint, summarize)
-- **Day 7:** Polish, testing, bug fixes, enhancements
-
----
+No other confirmed frontend functional issues are documented here. Browser compatibility beyond the supported Node/Vite development toolchain has not been specified by the client project.
 
 ## License
 
