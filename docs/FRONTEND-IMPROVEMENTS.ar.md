@@ -179,8 +179,25 @@
 
 | المرحلة | المحتوى | المدة التقريبية |
 |---|---|---|
-| **1. إصلاحات** | البنود 1 إلى 14 من القسم الأول | 2–3 أيام |
-| **2. تنظيف وبنية** | 2.1، 2.2، 2.4، تفكيك `AssistantDrawer` و`BacklogPage`، Error Boundary، code splitting | 3–4 أيام |
+| **1. إصلاحات** ✅ | البنود 1 إلى 14 من القسم الأول | 2–3 أيام |
+| **2. تنظيف وبنية** ✅ | 2.1، 2.2، 2.4، تفكيك `AssistantDrawer` و`BacklogPage`، Error Boundary، code splitting | 3–4 أيام |
 | **3. نماذج واختبارات** | 2.5 (react-hook-form في كل مكان)، Vitest مع MSW، CI | 2–3 أيام |
 | **4. واجهة أساسية** | Skeletons، توحيد الأخطاء، الفلاتر في الرابط، تحسين اللوحة (3.5)، القائمة الجانبية، الوصولية | 4–5 أيام |
 | **5. ميزات** | Bulk select، Side panel للمهمة، Command Palette، Dashboard، اختصارات | حسب الأولوية |
+
+### حالة المرحلة الثانية (منفّذة)
+
+- **2.1 حذف الكود الميت**: حذف `AppShell` و`Sidebar` و`ProjectSwitcher` و`RootLayout` و`useProjectSelection` و`ProjectSelectionContext` و`projectHelpers` و`App.css`، وإزالة الحزم غير المستخدمة `axios` و`zustand` و`react-router`.
+- **2.2 البنية**: نقل `ProjectCard` و`ProjectFormDialog` إلى `features/projects/components`، وتوحيد طبقة الـ API على `api.get/post/patch/delete`.
+- **2.4 توحيد الأنماط**:
+  - `lib/sprintFormat.ts` و`lib/labels.ts` لتنسيق التواريخ والتسميات.
+  - `useDndSensors` و`useTodoDetails` و`useSprintSummary`.
+  - `SprintSummaryContent` لعرض الملخص.
+  - `nextSprintName` لاسم السبرنت الافتراضي.
+- **تفكيك الملفات الكبيرة**:
+  - `BoardPage`: إلى `BoardColumn` و`BoardTodoCard` و`SprintBoardHeader` و`SprintSummaryDialog`.
+  - `BacklogPage`: إلى `BacklogToolbar` و`BacklogSection` و`useBacklogDnd`.
+  - `AppLayout`: إلى `AppSidebar`.
+  - `AssistantDrawer` (1300 سطر): إلى `AssistantProvider` و`AssistantDrawer` و`GenerateTodosDialog` و`PlanSprintDialog` و`useAssistantChat` و`useAiStatus`، مع `useMutation` بدل حالات التحميل اليدوية.
+- **Error Boundary**: `RouteErrorPage` عبر `errorElement` في الراوتر، ويكشف فشل تحميل نسخة قديمة ويقترح إعادة التحميل.
+- **Code splitting**: الصفحات ومكوّنات الـ AI تُحمَّل عند الحاجة، فانخفضت الحزمة الأساسية من 1,133 KB (345 KB gzip) إلى 494 KB (154 KB gzip).
