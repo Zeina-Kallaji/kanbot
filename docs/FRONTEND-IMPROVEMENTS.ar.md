@@ -181,7 +181,7 @@
 |---|---|---|
 | **1. إصلاحات** ✅ | البنود 1 إلى 14 من القسم الأول | 2–3 أيام |
 | **2. تنظيف وبنية** ✅ | 2.1، 2.2، 2.4، تفكيك `AssistantDrawer` و`BacklogPage`، Error Boundary، code splitting | 3–4 أيام |
-| **3. نماذج واختبارات** | 2.5 (react-hook-form في كل مكان)، Vitest مع MSW، CI | 2–3 أيام |
+| **3. نماذج واختبارات** ✅ | 2.5 (react-hook-form في كل مكان)، Vitest مع MSW، CI | 2–3 أيام |
 | **4. واجهة أساسية** | Skeletons، توحيد الأخطاء، الفلاتر في الرابط، تحسين اللوحة (3.5)، القائمة الجانبية، الوصولية | 4–5 أيام |
 | **5. ميزات** | Bulk select، Side panel للمهمة، Command Palette، Dashboard، اختصارات | حسب الأولوية |
 
@@ -201,3 +201,23 @@
   - `AssistantDrawer` (1300 سطر): إلى `AssistantProvider` و`AssistantDrawer` و`GenerateTodosDialog` و`PlanSprintDialog` و`useAssistantChat` و`useAiStatus`، مع `useMutation` بدل حالات التحميل اليدوية.
 - **Error Boundary**: `RouteErrorPage` عبر `errorElement` في الراوتر، ويكشف فشل تحميل نسخة قديمة ويقترح إعادة التحميل.
 - **Code splitting**: الصفحات ومكوّنات الـ AI تُحمَّل عند الحاجة، فانخفضت الحزمة الأساسية من 1,133 KB (345 KB gzip) إلى 494 KB (154 KB gzip).
+
+### حالة المرحلة الثالثة (منفّذة)
+
+- **2.5 النماذج**:
+  - نافذة تفاصيل المهمة، ونافذة السبرنت، ونافذة المشروع، ومدخلات نافذتي الـ AI (توليد المهام وتخطيط السبرنت) صارت كلها على `react-hook-form` مع `zod`.
+  - حدود التحقق في الواجهة مطابقة لحدود الخادم، وأخطاء الخادم تظهر تحت الحقل المعني عبر `applyServerErrors`.
+  - حُذفت مقارنة `JSON.stringify` وتعطيلات eslint، وصار التحذير من التعديلات غير المحفوظة يعتمد `isDirty`.
+  - حقل الـ labels صار Chips، تضيف label بالضغط على Enter أو بالفاصلة، مع اقتراح الـ labels المستخدمة في المشروع.
+  - مكوّنات مشتركة في `components/form/FormFields.tsx`: `FormTextField` و`FormSelect` و`FormChipsField`.
+- **2.8 الاختبارات**: إعداد Vitest وTesting Library وMSW، مع 53 اختباراً تغطي:
+  - `api/client`: أخطاء 401 المتزامنة، ورسائل الأخطاء، وانقطاع الشبكة.
+  - `useMoveTodo`: الترتيب المتفائل والتراجع عند الفشل.
+  - ذاكرة المهام المؤقتة (`todoCache`)، و`parseListId`، وتنسيق السبرنت.
+  - مخططات النماذج (schemas).
+  - صفحة الدخول، ونافذة تفاصيل المهمة، ونافذة السبرنت، ونافذة المشروع.
+- **CI**: ملف `.github/workflows/client.yml` يشغّل lint وtypecheck والاختبارات مع التغطية والبناء عند كل push أو PR يمس `client/`.
+- **سكربتات npm جديدة**: `test` و`test:watch` و`coverage` و`typecheck`.
+- **لم يُنفّذ بعد**:
+  - Playwright لاختبار رحلة كاملة، لأنه يحتاج خادماً وقاعدة بيانات اختبارية.
+  - `prettier`، لأنه سيعيد تنسيق كل الملفات في commit واحد كبير. الأفضل إضافته في commit مستقل.
