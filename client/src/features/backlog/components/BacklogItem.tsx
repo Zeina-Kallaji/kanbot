@@ -4,29 +4,28 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import {
   Box,
-  Chip,
   IconButton,
   Menu,
   MenuItem,
-  Paper,
   Stack,
   Typography,
   Divider,
 } from '@mui/material';
 
 import {
-  MoreVertOutlined,
+  MoreHoriz,
   ArrowUpwardOutlined,
   ArrowDownwardOutlined,
   DragIndicator,
   DeleteOutlineOutlined,
+  OpenInNewOutlined,
 } from '@mui/icons-material';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
 import type { Todo } from '../../../types/api';
 import type { Sprint } from '../../../types/api';
-import TodoLabels from '../../../components/TodoLabels';
+import { PointsBadge, PriorityBadge, TypeBadge } from '../../../components/TodoLabels';
 
 interface BacklogItemProps {
   todo: Todo;
@@ -40,7 +39,6 @@ interface BacklogItemProps {
   canMoveUp: boolean;
   canMoveDown: boolean;
   compact: boolean;
-  roundBottomCorners: boolean;
 }
 
 export default function BacklogItem({
@@ -55,7 +53,6 @@ export default function BacklogItem({
   canMoveUp,
   canMoveDown,
   compact,
-  roundBottomCorners,
 }: BacklogItemProps) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const menuId = useId();
@@ -95,9 +92,8 @@ export default function BacklogItem({
   };
 
   return (
-    <Paper
+    <Box
       ref={setNodeRef}
-      variant="outlined"
       onPointerDownCapture={() => {
         draggedRef.current = false;
       }}
@@ -111,30 +107,26 @@ export default function BacklogItem({
       sx={{
         transform: CSS.Transform.toString(transform),
         opacity: isDragging ? 0.45 : 1,
-        p: compact ? { xs: 1, md: 0.75 } : 2,
-        borderRadius: 0,
-        ...(roundBottomCorners && {
-          borderBottomLeftRadius: 2,
-          borderBottomRightRadius: 2,
-        }),
-        borderLeft: compact ? 0 : undefined,
-        borderRight: compact ? 0 : undefined,
-        borderTop: compact ? 0 : undefined,
-        borderBottom: compact ? 1 : undefined,
-        borderColor: compact ? 'divider' : undefined,
+        position: 'relative',
+        zIndex: isDragging ? 1 : undefined,
+        px: { xs: 1.5, sm: 2 },
+        py: compact ? 0.75 : { xs: 1.25, md: 0.75 },
+        minHeight: 48,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        bgcolor: 'background.paper',
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+        '&:last-of-type': { borderBottom: 0 },
         cursor: 'pointer',
         touchAction: 'manipulation',
-        transition: transition
-          ? `${transition}, border-color 0.2s, background-color 0.2s`
-          : 'border-color 0.2s, background-color 0.2s',
-        '&:hover': {
-          borderColor: 'primary.main',
-          bgcolor: 'action.hover',
-        },
-        '&:focus-visible': {
-          outline: '2px solid',
-          outlineColor: 'primary.main',
-        },
+        transition: transition ? `${transition}, background-color 0.15s` : 'background-color 0.15s',
+        '&:hover': { bgcolor: 'action.hover' },
+        '& .row-menu': { opacity: { md: open ? 1 : 0 } },
+        '&:hover .row-menu, &:focus-within .row-menu': { opacity: 1 },
+        '& .drag-handle': { opacity: { md: 0.5 } },
+        '&:hover .drag-handle': { opacity: 1 },
       }}
     >
       {/* Phones/tablets: [key + title | menu] on row 1, chips on row 2.
@@ -150,14 +142,14 @@ export default function BacklogItem({
             xs: '"main menu" "meta meta"',
             md: '"main meta menu"',
           },
-          columnGap: compact ? 1 : 2,
-          rowGap: 1,
+          columnGap: compact ? 1 : 1.5,
+          rowGap: 0.75,
           alignItems: 'center',
         }}
       >
         <Stack
           direction="row"
-          spacing={compact ? 1 : 1.5}
+          spacing={1.25}
           sx={{
             gridArea: 'main',
             alignItems: 'center',
@@ -169,26 +161,31 @@ export default function BacklogItem({
           {...attributes}
           {...listeners}
         >
-          <DragIndicator
-            aria-hidden="true"
-            sx={{ color: 'text.disabled', flexShrink: 0 }}
-          />
+          {isDraggable && (
+            <DragIndicator
+              className="drag-handle"
+              aria-hidden="true"
+              sx={{ color: 'text.disabled', flexShrink: 0, fontSize: 18, ml: -0.5 }}
+            />
+          )}
           <Typography
-            variant="body2"
-            color="text.secondary"
+            variant="caption"
             sx={{
-              fontWeight: 600,
-              fontSize: '0.75rem',
+              color: 'text.secondary',
+              fontWeight: 500,
+              fontVariantNumeric: 'tabular-nums',
               flexShrink: 0,
+              minWidth: 52,
             }}
           >
             {todo.key}
           </Typography>
 
-          <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Stack direction="row" sx={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 1, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
             <Typography
               sx={{
-                fontWeight: 600,
+                fontWeight: 500,
+                minWidth: 0,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 overflowWrap: 'anywhere',
@@ -200,50 +197,55 @@ export default function BacklogItem({
             >
               {todo.title}
             </Typography>
-            {todo.labels.length > 0 && (
-              <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, flexWrap: 'wrap' }}>
-                {todo.labels.map((label) => (
-                  <Chip key={label} size="small" label={label} variant="outlined" />
-                ))}
-              </Stack>
+            {todo.labels.slice(0, 3).map((label) => (
+              <Box
+                key={label}
+                component="span"
+                sx={{
+                  fontSize: '0.75rem',
+                  lineHeight: '20px',
+                  px: 1,
+                  borderRadius: 999,
+                  bgcolor: 'custom.surfaceSecondary',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  color: 'text.secondary',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                {label}
+              </Box>
+            ))}
+            {todo.labels.length > 3 && (
+              <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                +{todo.labels.length - 3}
+              </Typography>
             )}
-          </Box>
+          </Stack>
         </Stack>
 
         <Stack
           direction="row"
-          spacing={1.75}
           sx={{
             gridArea: 'meta',
             alignItems: 'center',
+            gap: '6px',
             minWidth: 0,
             flexWrap: 'nowrap',
-            justifyContent: { md: 'flex-end' },
-            width: { md: 'max-content' },
+            pl: { xs: isDraggable ? 3.5 : 0, md: 0 },
+            '& > :nth-of-type(1)': { minWidth: { md: 72 } },
+            '& > :nth-of-type(2)': { minWidth: { md: 84 } },
           }}
         >
-          <TodoLabels type={todo.type} priority={todo.priority} />
-
-          <Chip
-            size="small"
-            variant="outlined"
-            label={
-              todo.storyPoints !== null
-                ? `${todo.storyPoints} pts`
-                : '0 pts'
-            }
-            sx={{
-              width: 56,
-              flexShrink: 0,
-              height: 24,
-              borderRadius: 12,
-              '& .MuiChip-label': { px: 0.5, textAlign: 'center' },
-            }}
-          />
+          <TypeBadge type={todo.type} />
+          <PriorityBadge priority={todo.priority} />
+          <PointsBadge points={todo.storyPoints} />
         </Stack>
 
         <Box sx={{ gridArea: 'menu', flexShrink: 0 }}>
           <IconButton
+            className="row-menu"
             size="small"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={handleMenuClick}
@@ -252,7 +254,7 @@ export default function BacklogItem({
             aria-haspopup="true"
             aria-expanded={open ? 'true' : undefined}
           >
-            <MoreVertOutlined />
+            <MoreHoriz fontSize="small" />
           </IconButton>
 
           <Menu
@@ -261,6 +263,11 @@ export default function BacklogItem({
             open={open}
             onClose={handleMenuClose}
           >
+            <MenuItem onClick={handleMenuAction(() => onClick(todo))}>
+              <OpenInNewOutlined sx={{ mr: 1, fontSize: '1.25rem' }} />
+              Open details
+            </MenuItem>
+            <Divider />
             <MenuItem
               disabled={!canMoveUp}
               onClick={handleMenuAction(() => onReorder(todo, 0))}
@@ -302,6 +309,6 @@ export default function BacklogItem({
           </Menu>
         </Box>
       </Box>
-    </Paper>
+    </Box>
   );
 }

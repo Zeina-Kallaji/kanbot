@@ -2,11 +2,14 @@ import { useRef, useState } from 'react';
 import { Box, Button, Collapse, IconButton, Paper, Stack, Typography } from '@mui/material';
 import {
   AddOutlined,
-  AutoAwesomeOutlined,
+  InboxOutlined,
   KeyboardArrowDownOutlined,
   KeyboardArrowRightOutlined,
+  SearchOffOutlined,
 } from '@mui/icons-material';
 import type { Sprint, Todo } from '../../../types/api';
+import AiButton from '../../../components/AiButton';
+import { formatPoints } from '../../../lib/labels';
 import BacklogList from './BacklogList';
 import QuickCreateTodo from './QuickCreateTodo';
 
@@ -47,16 +50,18 @@ export default function BacklogSection({
   const isEmpty = allTodos.length === 0;
 
   return (
-    <Paper variant="outlined" sx={{ mb: 2, overflow: 'hidden', borderRadius: 2 }}>
+    <Paper variant="outlined" sx={{ mb: 2, overflow: 'hidden' }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={{ xs: 1, sm: 2 }}
         sx={{
           alignItems: { sm: 'center' },
-          minHeight: 49.35,
+          minHeight: 52,
           px: { xs: 1, sm: 1.5 },
-          py: 0.75,
+          py: 1,
           bgcolor: 'custom.sectionHeader',
+          borderBottom: expanded ? '1px solid' : 0,
+          borderColor: 'divider',
         }}
       >
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
@@ -74,14 +79,13 @@ export default function BacklogSection({
             )}
           </IconButton>
           <Typography
-            variant="body2"
             component="h2"
-            sx={{ color: 'text.primary', fontWeight: 600, whiteSpace: 'nowrap' }}
+            sx={{ color: 'text.primary', fontWeight: 600, fontSize: '0.9375rem', whiteSpace: 'nowrap' }}
           >
             Backlog
           </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-            {allTodos.length} todos · {totalPoints} pts
+          <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+            {allTodos.length} {allTodos.length === 1 ? 'todo' : 'todos'} · {formatPoints(totalPoints)}
           </Typography>
         </Stack>
       </Stack>
@@ -89,11 +93,27 @@ export default function BacklogSection({
       <Collapse in={expanded}>
         <Box>
           {visibleTodos.length === 0 && (
-            <Box sx={{ py: 4, textAlign: 'center' }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+            <Box sx={{ py: 5, px: 2, textAlign: 'center' }}>
+              <Box
+                aria-hidden="true"
+                sx={{
+                  width: 48,
+                  height: 48,
+                  mx: 'auto',
+                  mb: 1.5,
+                  borderRadius: '50%',
+                  display: 'grid',
+                  placeItems: 'center',
+                  bgcolor: 'custom.primarySoft',
+                  color: 'primary.main',
+                }}
+              >
+                {isEmpty ? <InboxOutlined /> : <SearchOffOutlined />}
+              </Box>
+              <Typography variant="h3" sx={{ mb: 0.5 }}>
                 {isEmpty ? 'Your backlog is empty' : 'No matching todos'}
               </Typography>
-              <Typography color="text.secondary" sx={{ mb: 2 }}>
+              <Typography variant="body2" sx={{ mb: 2 }}>
                 {isEmpty
                   ? 'Create your first todo to start organizing your project.'
                   : 'Try changing your search or filters.'}
@@ -107,9 +127,7 @@ export default function BacklogSection({
                   >
                     Create todo
                   </Button>
-                  <Button variant="outlined" startIcon={<AutoAwesomeOutlined />} onClick={onGenerateTodos}>
-                    Generate todos with AI
-                  </Button>
+                  <AiButton onClick={onGenerateTodos}>Generate todos with AI</AiButton>
                 </Stack>
               )}
             </Box>
@@ -126,7 +144,7 @@ export default function BacklogSection({
             onDelete={onDelete}
           />
 
-          <Box sx={{ p: { xs: 1.5, sm: 3 }, pt: { xs: 0.5, sm: 3 } }}>
+          <Box sx={{ p: { xs: 1.5, sm: 2 }, borderTop: visibleTodos.length > 0 ? '1px solid' : 0, borderColor: 'divider' }}>
             <QuickCreateTodo ref={quickCreateRef} onCreate={onCreate} isCreating={isCreating} />
           </Box>
         </Box>

@@ -1,20 +1,22 @@
 import { useDeferredValue, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { useQueries } from '@tanstack/react-query';
-import { Alert, Box, Container, Paper, Typography } from '@mui/material';
+import { Alert, Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
 import type {
   CreateSprintRequest,
   Sprint,
   StartSprintRequest,
   Todo,
-  TodoPriority,
-  TodoType,
   UpdateSprintRequest,
 } from '../../types/api';
 import { listTodos } from '../../api/todos';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import LoadingSpinner from '../../components/LoadingSpinner';
+import { BacklogSkeleton } from '../../components/Skeletons';
+import { PointsBadge, PriorityBadge, TypeBadge } from '../../components/TodoLabels';
+import { toast } from '../../lib/toast';
+import { TODO_PRIORITIES, TODO_TYPES } from '../../types/api';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ErrorState from '../../components/ErrorState';
 import { useSprints } from '../../hooks/sprints/useSprints';
 import { useSprintMutations } from '../../hooks/sprints/useSprintMutations';
@@ -54,15 +56,31 @@ export default function BacklogPage() {
   const navigate = useNavigate();
   const assistantActions = useAssistantActions();
 
-  // Search and filters (BL-6)
-  const [search, setSearch] = useState('');
-  const [priority, setPriority] = useState<TodoPriority | ''>('');
-  const [type, setType] = useState<TodoType | ''>('');
+  useDocumentTitle('Backlog');
+
+  // Search and filters (BL-6), kept in the URL so the view can be shared: ?q=&priority=&type=
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get('q') ?? '';
+  const priorityParam = searchParams.get('priority');
+  const typeParam = searchParams.get('type');
+  const priority = TODO_PRIORITIES.find((value) => value === priorityParam) ?? '';
+  const type = TODO_TYPES.find((value) => value === typeParam) ?? '';
+  const updateParams = (change: (params: URLSearchParams) => void) =>
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        change(next);
+        return next;
+      },
+      { replace: true }
+    );
+  const setParam = (key: string, value: string) =>
+    updateParams((params) => (value ? params.set(key, value) : params.delete(key)));
+  const clearFilters = () => updateParams((params) => ['q', 'priority', 'type'].forEach((key) => params.delete(key)));
   const deferredSearch = useDeferredValue(search);
   const filtersActive = Boolean(search.trim() || priority || type);
 
   // Dialog state
-  const [pageError, setPageError] = useState<string | null>(null);
   const [todoToDelete, setTodoToDelete] = useState<Todo | null>(null);
   const [sprintDialog, setSprintDialog] = useState<{ mode: SprintDialogMode; sprint: Sprint | null } | null>(null);
   const [sprintToDelete, setSprintToDelete] = useState<Sprint | null>(null);
@@ -100,7 +118,7 @@ export default function BacklogPage() {
     sprintTodosById,
     sprints: allSprints,
     disabled: filtersActive,
-    onError: setPageError,
+    onError: (message) => toast.error(message),
   });
 
   if (!projectId) {
@@ -112,9 +130,6 @@ export default function BacklogPage() {
     filteredTodosQuery.isLoading ||
     sprintsQuery.isLoading ||
     sprintTodosQueries.some((query) => query.isLoading);
-  if (isLoading) {
-    return <LoadingSpinner message="Loading backlog..." />;
-  }
 
   const loadError =
     allTodosQuery.error ??
@@ -139,11 +154,10 @@ export default function BacklogPage() {
   const totalPoints = sumPoints(allTodos);
 
   async function handleCreateTodo(title: string) {
-    setPageError(null);
     try {
       await createTodoMutation.mutateAsync({ projectId, data: { title } });
     } catch (error) {
-      setPageError(error instanceof Error ? error.message : 'Failed to create todo.');
+      toast.error(error instanceof Error ? error.message : 'Failed to create todo.');
       throw error;
     }
   }
@@ -153,12 +167,11 @@ export default function BacklogPage() {
     if (!todoToDelete) return;
     const todo = todoToDelete;
     setTodoToDelete(null);
-    setPageError(null);
     deleteTodoMutation.mutate(
       { todoId: todo.id, projectId },
       {
-        onError: (error) =>
-          setPageError(error instanceof Error ? error.message : 'Failed to delete todo.'),
+        onSuccess: () => toast.success(`${todo.key} deleted.`),
+        onError: (error) => toast.error(error instanceof Error ? error.message : 'Failed to delete todo.'),
       }
     );
   }
@@ -188,7 +201,7 @@ export default function BacklogPage() {
     try {
       await sprintMutations.remove.mutateAsync({ projectId, sprintId: sprintToDelete.id });
     } catch (error) {
-      setPageError(error instanceof Error ? error.message : 'Failed to delete sprint.');
+      toast.error(error instanceof Error ? error.message : 'Failed to delete sprint.');
     } finally {
       setSprintToDelete(null);
     }
@@ -203,31 +216,38 @@ export default function BacklogPage() {
       />
 
       <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3, md: 4 } }}>
-        {pageError && (
-          <Alert severity="error" onClose={() => setPageError(null)} sx={{ mb: 2 }}>
-            {pageError}
-          </Alert>
-        )}
-
         <BacklogToolbar
           search={search}
           priority={priority}
           type={type}
           isSearching={filteredTodosQuery.isPlaceholderData || (filtersActive && search !== deferredSearch)}
-          onSearchChange={setSearch}
-          onPriorityChange={setPriority}
-          onTypeChange={setType}
+          onSearchChange={(value) => setParam('q', value)}
+          onPriorityChange={(value) => setParam('priority', value)}
+          onTypeChange={(value) => setParam('type', value)}
           onGenerateTodos={assistantActions.openGenerateTodos}
           onPlanSprint={assistantActions.openPlanSprint}
           onCreateSprint={() => setSprintDialog({ mode: 'create', sprint: null })}
         />
 
-        {filtersActive && (
-          <Alert severity="info" sx={{ mb: 2 }}>
-            Clear search and filters to reorder or drag todos between lists.
+        {filtersActive && !isLoading && (
+          <Alert
+            severity="info"
+            sx={{ mb: 2 }}
+            action={
+              <Button size="small" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            }
+          >
+            <span role="status">
+              {visibleTodos.length} of {allTodos.length} backlog todos match. Clear the filters to drag and reorder.
+            </span>
           </Alert>
         )}
 
+        {isLoading ? (
+          <BacklogSkeleton />
+        ) : (
         <DndContext sensors={sensors} {...dnd.dndContextProps}>
           {plannedSprints.map((sprint) => (
             <SprintSection
@@ -263,12 +283,34 @@ export default function BacklogPage() {
 
           <DragOverlay>
             {dnd.activeDragTodo ? (
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper' }}>
-                <Typography sx={{ fontWeight: 600 }}>{dnd.activeDragTodo.title}</Typography>
+              <Paper
+                variant="outlined"
+                sx={{
+                  px: 2,
+                  height: 48,
+                  display: 'flex',
+                  alignItems: 'center',
+                  cursor: 'grabbing',
+                  bgcolor: 'background.paper',
+                  boxShadow: '0 16px 32px -8px rgba(16,24,40,.3)',
+                }}
+              >
+                <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, width: '100%', minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+                    {dnd.activeDragTodo.key}
+                  </Typography>
+                  <Typography noWrap sx={{ fontWeight: 500, flex: 1, minWidth: 0 }}>
+                    {dnd.activeDragTodo.title}
+                  </Typography>
+                  <TypeBadge type={dnd.activeDragTodo.type} />
+                  <PriorityBadge priority={dnd.activeDragTodo.priority} />
+                  <PointsBadge points={dnd.activeDragTodo.storyPoints} />
+                </Stack>
               </Paper>
             ) : null}
           </DragOverlay>
         </DndContext>
+        )}
 
         <TodoDetailsDialog
           {...todoDetails.dialogProps}

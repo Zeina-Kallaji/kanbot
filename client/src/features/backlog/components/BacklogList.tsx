@@ -49,10 +49,11 @@ export default function BacklogList({
         data-drop-list={listId}
         spacing={0}
         sx={{
-          minHeight: orderedTodos.length === 0 ? 48 : 8,
-          borderRadius: 1,
+          minHeight: orderedTodos.length === 0 ? 48 : 0,
           outline: isOver ? '2px solid' : 'none',
+          outlineOffset: -2,
           outlineColor: 'primary.main',
+          bgcolor: isOver ? 'custom.primarySoft' : undefined,
         }}
       >
         {orderedTodos.map((todo) => {
@@ -76,9 +77,6 @@ export default function BacklogList({
               canMoveUp={isDraggable && index > 0}
               canMoveDown={isDraggable && index < orderedList.length - 1}
               compact={compact}
-              roundBottomCorners={
-                listId !== 'backlog' && todo.id === orderedTodos[orderedTodos.length - 1]?.id
-              }
             />
           );
         })}

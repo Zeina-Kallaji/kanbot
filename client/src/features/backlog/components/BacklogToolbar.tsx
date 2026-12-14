@@ -1,16 +1,8 @@
 import { Box, Button, Stack } from '@mui/material';
-import { AddOutlined, AutoAwesomeOutlined, BoltOutlined } from '@mui/icons-material';
+import { AddRounded, BoltOutlined, PlaylistAddOutlined } from '@mui/icons-material';
 import type { TodoPriority, TodoType } from '../../../types/api';
+import { AiMenuButton } from '../../../components/AiButton';
 import TodoFilters from './TodoFilters';
-
-/** Below this width the toolbar wraps: filters on one row, actions share the next. */
-const WRAP = '@media (max-width: 1320px)';
-
-const actionSx = {
-  flex: '0 0 auto',
-  whiteSpace: 'nowrap',
-  [WRAP]: { flex: '1 1 0', minWidth: 0, whiteSpace: 'normal' },
-} as const;
 
 interface BacklogToolbarProps {
   search: string;
@@ -25,6 +17,10 @@ interface BacklogToolbarProps {
   onCreateSprint: () => void;
 }
 
+/**
+ * Filters on the left; on the right one AI menu and one primary action.
+ * On narrow screens the actions move to their own row.
+ */
 export default function BacklogToolbar({
   onGenerateTodos,
   onPlanSprint,
@@ -33,33 +29,41 @@ export default function BacklogToolbar({
 }: BacklogToolbarProps) {
   return (
     <Stack
+      direction="row"
       sx={{
-        display: 'flex',
-        flexDirection: 'row',
         alignItems: 'center',
-        gap: 1.5,
-        flexWrap: 'nowrap',
-        mb: { xs: 2, md: 3 },
+        gap: 1.25,
+        flexWrap: 'wrap',
+        mb: { xs: 2, md: 2.5 },
         minWidth: 0,
         width: '100%',
-        [WRAP]: { flexWrap: 'wrap' },
       }}
     >
-      <TodoFilters {...filters} />
-      {/* Line break for the wrapped layout. */}
-      <Box
-        aria-hidden="true"
-        sx={{ display: 'none', [WRAP]: { display: 'block', flex: '0 0 100%', height: 0 } }}
-      />
-      <Button variant="outlined" startIcon={<AutoAwesomeOutlined />} onClick={onGenerateTodos} sx={actionSx}>
-        Generate todos with AI
-      </Button>
-      <Button variant="outlined" startIcon={<BoltOutlined />} onClick={onPlanSprint} sx={actionSx}>
-        Plan sprint with AI
-      </Button>
-      <Button variant="contained" startIcon={<AddOutlined />} onClick={onCreateSprint} sx={actionSx}>
-        Create sprint
-      </Button>
+      <Stack direction="row" sx={{ gap: 1.25, flex: '1 1 480px', minWidth: 0, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
+        <TodoFilters {...filters} />
+      </Stack>
+      <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 auto' }, display: 'flex', gap: 1.25, justifyContent: 'flex-end' }}>
+        <AiMenuButton
+          size="small"
+          actions={[
+            {
+              label: 'Generate todos',
+              description: 'Draft backlog items from a feature description',
+              icon: <PlaylistAddOutlined fontSize="small" />,
+              onClick: onGenerateTodos,
+            },
+            {
+              label: 'Plan sprint',
+              description: 'Pick todos that fit your capacity',
+              icon: <BoltOutlined fontSize="small" />,
+              onClick: onPlanSprint,
+            },
+          ]}
+        />
+        <Button variant="contained" size="small" startIcon={<AddRounded />} onClick={onCreateSprint}>
+          Create sprint
+        </Button>
+      </Box>
     </Stack>
   );
 }

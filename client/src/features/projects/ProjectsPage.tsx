@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Box, Container, Typography, Button, TextField, InputAdornment } from '@mui/material';
 import { Add, FolderCopy, FolderOpen, Search } from '@mui/icons-material';
 import EmptyState from '../../components/EmptyState';
-import LoadingSpinner from '../../components/LoadingSpinner';
+import { ProjectsSkeleton } from '../../components/Skeletons';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ErrorState from '../../components/ErrorState';
 import {
-  pageHeaderButtonSx,
   pageHeaderContentSx,
   pageHeaderIconSx,
   pageHeaderSx,
@@ -25,6 +25,7 @@ import { useProjects } from '../../hooks/projects/useProjects';
 export default function ProjectsPage() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  useDocumentTitle('Projects');
   
   const { data, isLoading, error } = useProjects();
   
@@ -45,13 +46,6 @@ export default function ProjectsPage() {
     setCreateDialogOpen(true);
   };
 
-  if (isLoading) {
-    return (
-      <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
-        <LoadingSpinner />
-      </Box>
-    );
-  }
 
   if (error) {
     return (
@@ -79,7 +73,7 @@ export default function ProjectsPage() {
                   Projects
                 </Typography>
               </Box>
-              {hasProjects && (
+              {hasProjects && !isLoading && (
                 <Typography
                   variant="body2"
                   color="text.secondary"
@@ -94,13 +88,8 @@ export default function ProjectsPage() {
                 variant="onHeader"
                 sx={{ display: { xs: 'none', md: 'inline-flex' } }}
               />
-              <Button
-                variant="contained"
-                startIcon={<Add />}
-                onClick={handleCreateClick}
-                sx={pageHeaderButtonSx}
-              >
-                New Project
+              <Button variant="contained" startIcon={<Add />} onClick={handleCreateClick}>
+                New project
               </Button>
             </Box>
           </Box>
@@ -109,7 +98,9 @@ export default function ProjectsPage() {
 
       {/* Content */}
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        {!hasProjects ? (
+        {isLoading ? (
+          <ProjectsSkeleton />
+        ) : !hasProjects ? (
           <EmptyState
             icon={<FolderOpen sx={{ fontSize: 64 }} />}
             title="No projects yet"

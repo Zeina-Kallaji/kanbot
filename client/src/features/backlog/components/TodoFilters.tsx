@@ -2,18 +2,19 @@
 
 import {
   CircularProgress,
-  FormControl,
   InputAdornment,
-  InputLabel,
   MenuItem,
   Select,
   TextField,
 } from '@mui/material';
+import { SearchRounded } from '@mui/icons-material';
 
 import type {
   TodoPriority,
   TodoType,
 } from '../../../types/api';
+import { PRIORITY_LABELS, TYPE_LABELS } from '../../../lib/labels';
+import { TODO_PRIORITIES, TODO_TYPES } from '../../../types/api';
 
 interface TodoFiltersProps {
   search: string;
@@ -26,6 +27,9 @@ interface TodoFiltersProps {
   isSearching?: boolean;
 }
 
+const selectSx = { flex: '0 1 160px', minWidth: 120 } as const;
+
+/** Toolbar filters: compact (36px), no floating labels, the value says it all. */
 export default function TodoFilters({
   search,
   priority,
@@ -39,9 +43,19 @@ export default function TodoFilters({
     <>
       <TextField
         type="search"
+        size="small"
+        placeholder="Search todos"
+        value={search}
+        onChange={(event) => onSearchChange(event.target.value)}
+        sx={{ flex: '1 1 220px', minWidth: 0, maxWidth: { sm: 320 } }}
         slotProps={{
           htmlInput: { 'aria-label': 'Search todos' },
           input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchRounded fontSize="small" sx={{ color: 'text.secondary' }} />
+              </InputAdornment>
+            ),
             endAdornment: isSearching ? (
               <InputAdornment position="end">
                 <CircularProgress size={16} aria-label="Searching" />
@@ -49,47 +63,41 @@ export default function TodoFilters({
             ) : undefined,
           },
         }}
-        sx={{ flex: '2 1 0', minWidth: 0 }}
-        size="small"
-        placeholder="Search todos..."
-        value={search}
-        onChange={(event) => onSearchChange(event.target.value)}
       />
 
-      <FormControl sx={{ flex: '1 1 0', minWidth: 0 }} size="small">
-        <InputLabel>Priority</InputLabel>
+      <Select
+        size="small"
+        displayEmpty
+        value={priority}
+        onChange={(event) => onPriorityChange(event.target.value as TodoPriority | '')}
+        inputProps={{ 'aria-label': 'Filter by priority' }}
+        renderValue={(value) => (value ? PRIORITY_LABELS[value as TodoPriority] : 'All priorities')}
+        sx={[selectSx, { color: priority ? 'text.primary' : 'text.secondary' }]}
+      >
+        <MenuItem value="">All priorities</MenuItem>
+        {[...TODO_PRIORITIES].reverse().map((value) => (
+          <MenuItem key={value} value={value}>
+            {PRIORITY_LABELS[value]}
+          </MenuItem>
+        ))}
+      </Select>
 
-        <Select
-          label="Priority"
-          value={priority}
-          onChange={(event) =>
-            onPriorityChange(event.target.value as TodoPriority | '')
-          }
-        >
-          <MenuItem value="">All priorities</MenuItem>
-          <MenuItem value="low">Low</MenuItem>
-          <MenuItem value="medium">Medium</MenuItem>
-          <MenuItem value="high">High</MenuItem>
-          <MenuItem value="urgent">Urgent</MenuItem>
-        </Select>
-      </FormControl>
-
-      <FormControl sx={{ flex: '1 1 0', minWidth: 0 }} size="small">
-        <InputLabel>Type</InputLabel>
-
-        <Select
-          label="Type"
-          value={type}
-          onChange={(event) =>
-            onTypeChange(event.target.value as TodoType | '')
-          }
-        >
-          <MenuItem value="">All types</MenuItem>
-          <MenuItem value="task">Task</MenuItem>
-          <MenuItem value="story">Story</MenuItem>
-          <MenuItem value="bug">Bug</MenuItem>
-        </Select>
-      </FormControl>
+      <Select
+        size="small"
+        displayEmpty
+        value={type}
+        onChange={(event) => onTypeChange(event.target.value as TodoType | '')}
+        inputProps={{ 'aria-label': 'Filter by type' }}
+        renderValue={(value) => (value ? TYPE_LABELS[value as TodoType] : 'All types')}
+        sx={[selectSx, { color: type ? 'text.primary' : 'text.secondary' }]}
+      >
+        <MenuItem value="">All types</MenuItem>
+        {TODO_TYPES.map((value) => (
+          <MenuItem key={value} value={value}>
+            {TYPE_LABELS[value]}
+          </MenuItem>
+        ))}
+      </Select>
     </>
   );
 }

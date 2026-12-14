@@ -1,11 +1,11 @@
 ﻿// client/src/features/backlog/components/BacklogHeader.tsx
 
-import { Box, Button, Container, Stack, Typography } from '@mui/material';
-import { AutoAwesomeOutlined } from '@mui/icons-material';
-import FolderOpen from '@mui/icons-material/FolderOpen';
+import { Box, Container, Stack, Typography } from '@mui/material';
+import FormatListBulletedRounded from '@mui/icons-material/FormatListBulletedRounded';
 import ThemeToggle from '../../../components/ThemeToggle';
+import AiButton from '../../../components/AiButton';
+import { formatPoints } from '../../../lib/labels';
 import {
-  pageHeaderButtonSx,
   pageHeaderContentSx,
   pageHeaderIconSx,
   pageHeaderSx,
@@ -29,11 +29,11 @@ export default function BacklogHeader({
         <Box sx={pageHeaderContentSx}>
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={{ alignItems: { sm: 'center' }, minWidth: 0 }}
+            spacing={{ xs: 0.25, sm: 1.5 }}
+            sx={{ alignItems: { sm: 'baseline' }, minWidth: 0 }}
           >
             <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-              <FolderOpen sx={pageHeaderIconSx} />
+              <FormatListBulletedRounded sx={pageHeaderIconSx} />
               <Typography variant="h1" sx={pageHeaderTitleSx}>
                 Backlog
               </Typography>
@@ -43,7 +43,7 @@ export default function BacklogHeader({
               color="text.secondary"
               sx={{ fontSize: '0.875rem' }}
             >
-              {totalTasks} todos · {totalPoints} pts
+              {totalTasks} {totalTasks === 1 ? 'todo' : 'todos'} · {formatPoints(totalPoints)}
             </Typography>
           </Stack>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -51,15 +51,9 @@ export default function BacklogHeader({
               variant="onHeader"
               sx={{ display: { xs: 'none', md: 'inline-flex' } }}
             />
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<AutoAwesomeOutlined />}
-              onClick={onAskAI}
-              sx={pageHeaderButtonSx}
-            >
+            <AiButton size="small" onClick={onAskAI}>
               Ask AI
-            </Button>
+            </AiButton>
           </Stack>
         </Box>
       </Container>

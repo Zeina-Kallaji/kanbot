@@ -65,9 +65,10 @@ export default function QuickCreateTodo({
       onChange={(event) => setTitle(event.target.value)}
       onKeyDown={handleKeyDown}
       disabled={isCreating}
-      placeholder="Type a title and press Enter"
-      size="medium"
+      placeholder="Create a todo: type a title and press Enter"
+      size="small"
       slotProps={{
+        htmlInput: { 'aria-label': 'New todo title' },
         input: {
           startAdornment: (
             <InputAdornment position="start">
@@ -77,11 +78,8 @@ export default function QuickCreateTodo({
         },
       }}
       sx={{
-        mt: 2,
-        '& .MuiOutlinedInput-root': {
-          borderRadius: 2,
-          bgcolor: 'background.paper',
-        },
+        '& .MuiOutlinedInput-notchedOutline': { borderStyle: 'dashed' },
+        '& .Mui-focused .MuiOutlinedInput-notchedOutline': { borderStyle: 'solid' },
       }}
     />
   );

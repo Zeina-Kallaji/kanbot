@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useParams } from 'react-router-dom';
 import { Box, Drawer, IconButton, useMediaQuery, useTheme } from '@mui/material';
 import { MenuOutlined } from '@mui/icons-material';
@@ -6,7 +6,7 @@ import { useThemeMode } from '../theme/useThemeMode';
 import AppSidebar from '../components/layout/AppSidebar';
 import TopBar from '../components/layout/TopBar';
 import ThemeToggle from '../components/ThemeToggle';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { PageSkeleton } from '../components/Skeletons';
 import AssistantProvider from '../features/ai/AssistantProvider';
 import { useAssistantActions } from '../features/ai/AssistantContext';
 
@@ -51,6 +51,17 @@ function AppShell({ projectId }: { projectId: string | undefined }) {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const { openAssistant } = useAssistantActions();
+  const mainRef = useRef<HTMLElement>(null);
+  const firstRender = useRef(true);
+
+  // After a route change, move focus to the page so screen readers start there.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    mainRef.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
 
   // On the board and sprints pages the mobile header sits above the page header.
   const mobileNavFirst =
@@ -61,6 +72,32 @@ function AppShell({ projectId }: { projectId: string | undefined }) {
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', width: '100%' }}>
+      <Box
+        component="a"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+        }}
+        sx={{
+          position: 'fixed',
+          top: 8,
+          left: 8,
+          zIndex: (t) => t.zIndex.tooltip + 1,
+          px: 2,
+          py: 1,
+          borderRadius: 1.5,
+          bgcolor: 'primary.main',
+          color: 'primary.contrastText',
+          fontWeight: 600,
+          fontSize: '0.875rem',
+          textDecoration: 'none',
+          transform: 'translateY(-200%)',
+          '&:focus': { transform: 'none' },
+        }}
+      >
+        Skip to content
+      </Box>
       <Drawer
         variant={isMobile ? 'temporary' : 'permanent'}
         open={isMobile ? mobileSidebarOpen : undefined}
@@ -87,12 +124,15 @@ function AppShell({ projectId }: { projectId: string | undefined }) {
 
       <Box
         component="main"
-        sx={{ flexGrow: 1, minWidth: 0, bgcolor: 'background.default', minHeight: '100dvh' }}
+        id="main-content"
+        ref={mainRef}
+        tabIndex={-1}
+        sx={{ flexGrow: 1, minWidth: 0, bgcolor: 'background.default', minHeight: '100dvh', outline: 'none' }}
       >
         {mobileNavFirst && mobileHeader}
         <TopBar onAskAI={openAssistant} disabled={!projectId} />
         {!mobileNavFirst && mobileHeader}
-        <Suspense fallback={<LoadingSpinner message="Loading..." />}>
+        <Suspense fallback={<PageSkeleton />}>
           <Outlet />
         </Suspense>
       </Box>

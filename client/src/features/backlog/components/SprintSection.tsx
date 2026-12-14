@@ -16,6 +16,7 @@ import {
   PlayArrowOutlined,
 } from "@mui/icons-material";
 import type { Sprint, Todo } from "../../../types/api";
+import { formatPoints, SPRINT_STATUS_LABELS } from "../../../lib/labels";
 import BacklogList from "./BacklogList";
 
 interface SprintSectionProps {
@@ -74,17 +75,7 @@ export default function SprintSection({
     <Paper
       variant="outlined"
       className="sprint-container"
-      sx={{
-        mb: 2,
-        overflow: "hidden !important",
-        borderRadius: 2,
-        '& [data-drop-list] > .MuiPaper-root:last-child': {
-          borderBottomLeftRadius: '20px !important',
-          borderBottomRightRadius: '20px !important',
-          borderTopLeftRadius: '0 !important',
-          borderTopRightRadius: '0 !important',
-        },
-      }}
+      sx={{ mb: 2, overflow: "hidden" }}
     >
       <Stack
         direction={{ xs: "column", md: "row" }}
@@ -92,10 +83,12 @@ export default function SprintSection({
         sx={{
           alignItems: { md: "center" },
           justifyContent: "space-between",
-          minHeight: 40,
+          minHeight: 52,
           px: { xs: 1, sm: 1.5 },
-          py: 0.75,
+          py: 1,
           bgcolor: "custom.sectionHeader",
+          borderBottom: expanded ? "1px solid" : 0,
+          borderColor: "divider",
         }}
       >
         <Stack
@@ -117,7 +110,8 @@ export default function SprintSection({
             <IconButton
               size="small"
               onClick={() => setExpanded((value) => !value)}
-              aria-label={expanded ? "Collapse sprint" : "Expand sprint"}
+              aria-label={expanded ? `Collapse ${sprint.name}` : `Expand ${sprint.name}`}
+              aria-expanded={expanded}
               sx={{ p: 0.25 }}
             >
               {expanded ? (
@@ -127,22 +121,39 @@ export default function SprintSection({
               )}
             </IconButton>
             <Typography
-              variant="body2"
+              component="h2"
               sx={{
                 color: "text.primary",
                 fontWeight: 600,
+                fontSize: "0.9375rem",
                 overflowWrap: "anywhere",
               }}
             >
-              {sprint.name} ({sprint.status})
+              {sprint.name}
             </Typography>
+            <Box
+              component="span"
+              sx={{
+                fontSize: "0.75rem",
+                fontWeight: 600,
+                px: 1,
+                lineHeight: "20px",
+                borderRadius: 999,
+                bgcolor: "background.paper",
+                border: "1px solid",
+                borderColor: "divider",
+                color: "text.secondary",
+                flexShrink: 0,
+              }}
+            >
+              {SPRINT_STATUS_LABELS[sprint.status]}
+            </Box>
           </Stack>
           <Typography
-            variant="caption"
-            color="text.secondary"
+            variant="body2"
             sx={{ pl: { xs: 4, md: 0 } }}
           >
-            {[dates, `${todos.length} todos`, `${totalPoints} pts`]
+            {[dates, `${todos.length} ${todos.length === 1 ? "todo" : "todos"}`, formatPoints(totalPoints)]
               .filter(Boolean)
               .join(" · ")}
           </Typography>
@@ -170,8 +181,10 @@ export default function SprintSection({
           <Tooltip
             title={
               activeSprintExists
-                ? "Another sprint is already active. Complete it before starting this sprint."
-                : "Start sprint"
+                ? "Complete the active sprint first"
+                : todos.length === 0
+                  ? "Add todos to this sprint first"
+                  : ""
             }
           >
             <span>
@@ -180,8 +193,7 @@ export default function SprintSection({
                 variant="contained"
                 startIcon={<PlayArrowOutlined />}
                 onClick={() => onStart(sprint)}
-                disabled={activeSprintExists}
-                
+                disabled={activeSprintExists || todos.length === 0}
               >
                 Start sprint
               </Button>
@@ -211,10 +223,9 @@ export default function SprintSection({
           {todos.length === 0 && (
             <Typography
               variant="body2"
-              color="text.secondary"
-              sx={{ px: 2, py: 1.5 }}
+              sx={{ px: 2, py: 2, textAlign: "center" }}
             >
-              No todos in this sprint yet.
+              Drag todos here from the backlog, or use a todo's menu.
             </Typography>
           )}
         </Box>
