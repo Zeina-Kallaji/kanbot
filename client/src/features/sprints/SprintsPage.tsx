@@ -1,6 +1,7 @@
 import {
   Alert,
   Box,
+  ButtonBase,
   Button,
   Chip,
   CircularProgress,
@@ -11,45 +12,18 @@ import {
   Typography,
 } from '@mui/material';
 import { AutoAwesomeOutlined, ReplayOutlined } from '@mui/icons-material';
-import { format, parseISO } from 'date-fns';
-import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
 import ErrorState from '../../components/ErrorState';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import TodoLabels from '../../components/TodoLabels';
 import { useSprintBoard } from '../../hooks/sprints/useSprintBoard';
-import { useSummarizeSprint } from '../../hooks/sprints/useSummarizeSprint';
+import { useSprintSummary } from '../../hooks/sprints/useSprintSummary';
 import { useSprints } from '../../hooks/sprints/useSprints';
-import type { Sprint, TodoStatus } from '../../types/api';
-
-const statusLabelMap: Record<Sprint['status'], string> = {
-  active: 'Active',
-  planned: 'Planned',
-  completed: 'Completed',
-};
-
-const statusColorMap: Record<Sprint['status'], 'primary' | 'warning' | 'success'> = {
-  active: 'primary',
-  planned: 'warning',
-  completed: 'success',
-};
-
-const todoStatusLabelMap: Record<TodoStatus, string> = {
-  todo: 'To do',
-  in_progress: 'In progress',
-  in_review: 'In review',
-  done: 'Done',
-};
-
-function formatSprintDates(startDate: string | null, endDate: string | null) {
-  if (!startDate && !endDate) return 'No dates set';
-  if (startDate && endDate) {
-    return `${format(parseISO(startDate), 'MMM d')} – ${format(parseISO(endDate), 'MMM d')}`;
-  }
-  if (startDate) return `Starts ${format(parseISO(startDate), 'MMM d')}`;
-  return `Ends ${format(parseISO(endDate!), 'MMM d')}`;
-}
+import { SPRINT_STATUS_LABELS, TODO_STATUS_LABELS } from '../../lib/labels';
+import { formatSprintDates } from '../../lib/sprintFormat';
+import type { Sprint } from '../../types/api';
+import { TODO_STATUSES } from '../../types/api';
+import SprintSummaryContent from './components/SprintSummaryContent';
 
 function buildStats(sprint: Sprint) {
   const totalTodos = sprint.stats.totalTodos;
@@ -81,14 +55,11 @@ export default function SprintsPage() {
     : sprints[0] ?? null;
 
   const boardQuery = useSprintBoard(selectedSprint?.id ?? '');
-  const summarizeMutation = useSummarizeSprint();
-  const [pendingSprintIds, setPendingSprintIds] = useState<Set<string>>(
-    () => new Set()
-  );
-  const [summaryError, setSummaryError] = useState<{
-    sprintId: string;
-    message: string;
-  } | null>(null);
+  const currentSprint =
+    selectedSprint && boardQuery.data?.sprint.id === selectedSprint.id
+      ? boardQuery.data.sprint
+      : selectedSprint;
+  const summary = useSprintSummary(projectId, currentSprint);
 
   const handleSelectSprint = (nextSprint: Sprint) => {
     navigate(`/projects/${projectId}/sprints/${nextSprint.id}`);
@@ -127,48 +98,15 @@ export default function SprintsPage() {
     );
   }
 
-  const selectedSprintId = selectedSprint?.id ?? sprints[0].id;
-  const currentSprint =
-    boardQuery.data?.sprint.id === selectedSprintId
-      ? boardQuery.data.sprint
-      : selectedSprint ?? sprints[0];
-  const stats = buildStats(currentSprint);
-  const currentSummary =
-    currentSprint.summary?.source === 'ai' ? currentSprint.summary : null;
-  const hasAiSummary = Boolean(currentSummary?.content);
-  const isGeneratingSummary = pendingSprintIds.has(currentSprint.id);
-  const currentSummaryError =
-    summaryError?.sprintId === currentSprint.id ? summaryError.message : null;
-  const boardColumns = boardQuery.data?.columns ?? { todo: [], in_progress: [], in_review: [], done: [] };
-  const flatTodoList = (Object.keys(todoStatusLabelMap) as TodoStatus[]).flatMap((status) =>
-    boardColumns[status].map((todo) => ({ ...todo, status }))
-  );
+  if (!currentSprint) return null;
 
-  const handleGenerateSummary = async () => {
-    if (pendingSprintIds.has(currentSprint.id)) return;
-    setPendingSprintIds((current) => new Set(current).add(currentSprint.id));
-    setSummaryError(null);
-    try {
-      await summarizeMutation.mutateAsync({
-        projectId,
-        sprintId: currentSprint.id,
-      });
-    } catch (error) {
-      setSummaryError({
-        sprintId: currentSprint.id,
-        message:
-          error instanceof Error
-            ? error.message
-            : 'Unable to generate the sprint summary. Try again.',
-      });
-    } finally {
-      setPendingSprintIds((current) => {
-        const next = new Set(current);
-        next.delete(currentSprint.id);
-        return next;
-      });
-    }
-  };
+  const selectedSprintId = currentSprint.id;
+  const stats = buildStats(currentSprint);
+  const hasAiSummary = Boolean(summary.summary?.content);
+  const boardColumns = boardQuery.data?.columns;
+  const flatTodoList = boardColumns
+    ? TODO_STATUSES.flatMap((status) => boardColumns[status].map((todo) => ({ ...todo, status })))
+    : [];
 
   return (
     <Container maxWidth="xl" sx={{ py: { xs: 2, md: 3 } }}>
@@ -193,9 +131,15 @@ export default function SprintsPage() {
               return (
                 <Paper
                   key={sprint.id}
+                  component={ButtonBase}
                   variant={isSelected ? 'elevation' : 'outlined'}
                   onClick={() => handleSelectSprint(sprint)}
+                  aria-current={isSelected ? 'true' : undefined}
                   sx={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
                     p: 1.75,
                     borderColor: isSelected ? 'primary.main' : 'divider',
                     backgroundColor: isSelected ? 'action.hover' : 'background.paper',
@@ -208,9 +152,9 @@ export default function SprintsPage() {
                       {sprint.name}
                     </Typography>
                     <Chip
-                      label={statusLabelMap[sprint.status]}
+                      label={SPRINT_STATUS_LABELS[sprint.status]}
                       size="small"
-                      color={sprint.status === 'active' ? statusColorMap.active : undefined}
+                      color={sprint.status === 'active' ? 'primary' : undefined}
                       sx={{
                         ...(sprint.status === 'planned' && {
                           backgroundColor: 'custom.sprintSelected',
@@ -248,8 +192,8 @@ export default function SprintsPage() {
               </Typography>
             </Box>
             <Chip
-              label={statusLabelMap[currentSprint.status]}
-              color={currentSprint.status === 'active' ? statusColorMap.active : undefined}
+              label={SPRINT_STATUS_LABELS[currentSprint.status]}
+              color={currentSprint.status === 'active' ? 'primary' : undefined}
               sx={{
                 ...(currentSprint.status === 'planned' && {
                   backgroundColor: (theme) =>
@@ -337,7 +281,7 @@ export default function SprintsPage() {
                             <TodoLabels type={todo.type} priority={todo.priority} />
                           </Box>
                           <Chip
-                            label={todoStatusLabelMap[todo.status]}
+                            label={TODO_STATUS_LABELS[todo.status]}
                             size="small"
                             variant="outlined"
                             sx={{ flexShrink: 0, mt: 0.25 }}
@@ -371,7 +315,7 @@ export default function SprintsPage() {
                       color="primary"
                       size="small"
                       startIcon={
-                        isGeneratingSummary ? (
+                        summary.isPending ? (
                           <CircularProgress size={16} color="inherit" />
                         ) : hasAiSummary ? (
                           <ReplayOutlined />
@@ -379,10 +323,10 @@ export default function SprintsPage() {
                           <AutoAwesomeOutlined />
                         )
                       }
-                      disabled={isGeneratingSummary}
-                      onClick={() => void handleGenerateSummary()}
+                      disabled={summary.isPending}
+                      onClick={summary.generate}
                     >
-                      {isGeneratingSummary
+                      {summary.isPending
                         ? hasAiSummary
                           ? 'Regenerating...'
                           : 'Generating...'
@@ -392,24 +336,21 @@ export default function SprintsPage() {
                     </Button>
                   </Box>
 
-                  {currentSummaryError && (
-                    <Alert severity="error" sx={{ mb: 1.5 }}>
-                      {currentSummaryError}
+                  {summary.error && (
+                    <Alert
+                      severity="error"
+                      sx={{ mb: 1.5 }}
+                      action={
+                        <Button color="inherit" size="small" onClick={summary.generate}>
+                          Try again
+                        </Button>
+                      }
+                    >
+                      {summary.error}
                     </Alert>
                   )}
 
-                  {currentSummary?.content ? (
-                    <Box sx={{ '& > * + *': { mt: 2 } }}>
-                      <ReactMarkdown>{currentSummary.content}</ReactMarkdown>
-                      <Typography variant="caption" color="text.secondary">
-                        Generated {format(parseISO(currentSummary.generatedAt), 'PPp')}
-                      </Typography>
-                    </Box>
-                  ) : (
-                    <Typography color="text.secondary">
-                      No AI summary generated for this sprint yet.
-                    </Typography>
-                  )}
+                  <SprintSummaryContent summary={summary.summary} />
                 </Paper>
               </Grid>
             </Grid>

@@ -69,6 +69,13 @@ export function useSprintMutations() {
       void queryClient.invalidateQueries({
         queryKey: sprintKeys.list(projectId),
       });
+      // A sprint can be created with todos (AI plan), which leave the backlog.
+      void queryClient.invalidateQueries({
+        queryKey: todoKeys.projectLists(projectId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: projectKeys.lists(),
+      });
     },
   });
 
