@@ -265,35 +265,32 @@ export default function BacklogPage() {
     }
   }
 
-  async function handleDeleteTodo() {
-    if (!selectedTodo) return;
-    setDetailsError(null);
-    try {
-      await deleteTodoMutation.mutateAsync({
-        todoId: selectedTodo.id,
-        projectId: validProjectId,
-      });
-      setSelectedTodo(null);
-    } catch (error) {
-      setDetailsError(
-        error instanceof Error ? error.message : 'Failed to delete todo.'
-      );
-      throw error;
-    }
-  }
-
-  async function handleConfirmDeleteTodo() {
-    if (!todoToDelete) return;
+  // Deleting is optimistic: close the dialog at once, the row disappears
+  // immediately and comes back with an error message if the request fails.
+  async function deleteTodo(todo: Todo) {
     setPageError(null);
     try {
       await deleteTodoMutation.mutateAsync({
-        todoId: todoToDelete.id,
+        todoId: todo.id,
         projectId: validProjectId,
       });
-      setTodoToDelete(null);
     } catch (error) {
       setPageError(error instanceof Error ? error.message : 'Failed to delete todo.');
     }
+  }
+
+  async function handleDeleteTodo() {
+    if (!selectedTodo) return;
+    const todo = selectedTodo;
+    handleCloseDetails();
+    await deleteTodo(todo);
+  }
+
+  function handleConfirmDeleteTodo() {
+    if (!todoToDelete) return;
+    const todo = todoToDelete;
+    setTodoToDelete(null);
+    void deleteTodo(todo);
   }
 
   async function handleMoveTodo(todo: Todo, targetSprintId: string | null) {
@@ -495,6 +492,10 @@ export default function BacklogPage() {
           onSearchChange={setSearch}
           onPriorityChange={setPriority}
           onTypeChange={setType}
+          isSearching={
+            filteredTodosQuery.isPlaceholderData ||
+            (filtersActive && search !== deferredSearch)
+          }
         />
         <Box
           aria-hidden="true"
@@ -716,9 +717,8 @@ export default function BacklogPage() {
         title="Delete todo?"
         description={`Delete "${todoToDelete?.title ?? ''}"? This action cannot be undone.`}
         confirmText="Delete todo"
-        loading={deleteTodoMutation.isPending}
         onClose={() => setTodoToDelete(null)}
-        onConfirm={() => void handleConfirmDeleteTodo()}
+        onConfirm={handleConfirmDeleteTodo}
       />
 
       {sprintDialogMode === 'create' && (

@@ -1,7 +1,9 @@
 // client/src/features/backlog/components/TodoFilters.tsx
 
 import {
+  CircularProgress,
   FormControl,
+  InputAdornment,
   InputLabel,
   MenuItem,
   Select,
@@ -21,6 +23,7 @@ interface TodoFiltersProps {
   onSearchChange: (value: string) => void;
   onPriorityChange: (value: TodoPriority | '') => void;
   onTypeChange: (value: TodoType | '') => void;
+  isSearching?: boolean;
 }
 
 export default function TodoFilters({
@@ -30,12 +33,22 @@ export default function TodoFilters({
   onSearchChange,
   onPriorityChange,
   onTypeChange,
+  isSearching = false,
 }: TodoFiltersProps) {
   return (
     <>
       <TextField
         type="search"
-        slotProps={{ htmlInput: { 'aria-label': 'Search todos' } }}
+        slotProps={{
+          htmlInput: { 'aria-label': 'Search todos' },
+          input: {
+            endAdornment: isSearching ? (
+              <InputAdornment position="end">
+                <CircularProgress size={16} aria-label="Searching" />
+              </InputAdornment>
+            ) : undefined,
+          },
+        }}
         sx={{ flex: '2 1 0', minWidth: 0 }}
         size="small"
         placeholder="Search todos..."
@@ -79,4 +92,4 @@ export default function TodoFilters({
       </FormControl>
     </>
   );
-}
+}

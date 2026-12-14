@@ -1,4 +1,3 @@
-
 import { useQuery } from '@tanstack/react-query';
 
 import { listTodos } from '../../api/todos';
@@ -13,9 +12,11 @@ export function useTodos(
 ) {
   return useQuery({
     queryKey: todoKeys.list(projectId, filters),
-
     queryFn: () => listTodos(projectId, filters),
-
     enabled: Boolean(projectId) && enabled,
+    // Keep showing the previous results of the same project while a new
+    // search/filter loads, instead of replacing the page with a spinner.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === projectId ? previous : undefined,
   });
 }

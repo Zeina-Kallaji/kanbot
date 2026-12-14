@@ -1,38 +1,53 @@
-
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { deleteTodo } from '../../api/todos';
-import { todoKeys } from './todoKeys';
+import type { TodoListResponse } from '../../types/api';
+import { projectKeys } from '../projects/projectKeys';
 import { sprintKeys } from '../sprints/sprintKeys';
+import { todoKeys } from './todoKeys';
+import {
+  boardQueryPrefix,
+  restoreSnapshot,
+  snapshotTodoCaches,
+  updateCachedBoards,
+} from './todoCache';
 
 interface DeleteTodoVariables {
   todoId: string;
   projectId: string;
 }
 
+/** Deletes a todo optimistically: it disappears at once and comes back if the request fails. */
 export function useDeleteTodo() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ todoId }: DeleteTodoVariables) =>
-      deleteTodo(todoId),
+    mutationFn: ({ todoId }: DeleteTodoVariables) => deleteTodo(todoId),
 
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: todoKeys.projectLists(variables.projectId),
-      });
+    onMutate: async ({ projectId, todoId }) => {
+      const snapshot = await snapshotTodoCaches(queryClient, projectId);
+      queryClient.setQueriesData<TodoListResponse>(
+        { queryKey: todoKeys.projectLists(projectId) },
+        (current) =>
+          current && { todos: current.todos.filter((todo) => todo.id !== todoId) }
+      );
+      updateCachedBoards(queryClient, todoId);
+      return { snapshot };
+    },
 
-      await queryClient.invalidateQueries({
-        queryKey: sprintKeys.list(variables.projectId),
-      });
+    onError: (_error, _variables, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+    },
 
-      await queryClient.invalidateQueries({
-        queryKey: todoKeys.detail(variables.todoId),
-      });
+    onSuccess: (_, { todoId }) => {
+      queryClient.removeQueries({ queryKey: todoKeys.detail(todoId) });
+    },
 
-      await queryClient.invalidateQueries({
-        queryKey: ['projects'],
-      });
+    onSettled: (_data, _error, { projectId }) => {
+      void queryClient.invalidateQueries({ queryKey: todoKeys.projectLists(projectId) });
+      void queryClient.invalidateQueries({ queryKey: boardQueryPrefix });
+      void queryClient.invalidateQueries({ queryKey: sprintKeys.list(projectId) });
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all });
     },
   });
 }
