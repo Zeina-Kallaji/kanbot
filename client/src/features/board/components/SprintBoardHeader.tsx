@@ -1,6 +1,6 @@
 import { Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material';
-import { AutoAwesomeOutlined, CheckCircleOutlined } from '@mui/icons-material';
-import { pageHeaderButtonSx } from '../../../components/layout/pageHeaderStyles';
+import { CheckCircleOutlined } from '@mui/icons-material';
+import AiButton from '../../../components/AiButton';
 import { formatSprintDates, formatSprintRemaining } from '../../../lib/sprintFormat';
 import type { Sprint } from '../../../types/api';
 
@@ -28,9 +28,10 @@ export default function SprintBoardHeader({
         ? (stats.doneTodos / stats.totalTodos) * 100
         : 0;
   const remaining = formatSprintRemaining(sprint.endDate);
+  const overdue = Boolean(remaining?.includes('overdue'));
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
+    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={1.5}
@@ -42,17 +43,32 @@ export default function SprintBoardHeader({
             spacing={{ xs: 0.25, sm: 1.5 }}
             sx={{ alignItems: { sm: 'baseline' }, minWidth: 0 }}
           >
-            <Typography variant="h6" component="h2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+            <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>
               {sprint.name}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {formatSprintDates(sprint.startDate, sprint.endDate)}
-              {remaining ? ` · ${remaining}` : ''}
-            </Typography>
+            <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Typography variant="body2">{formatSprintDates(sprint.startDate, sprint.endDate)}</Typography>
+              {remaining && (
+                <Box
+                  component="span"
+                  sx={{
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    px: 1,
+                    lineHeight: '22px',
+                    borderRadius: 999,
+                    bgcolor: overdue ? 'error.light' : 'custom.primarySoft',
+                    color: overdue ? 'error.main' : 'primary.main',
+                  }}
+                >
+                  {remaining}
+                </Box>
+              )}
+            </Stack>
           </Stack>
           {sprint.goal && (
-            <Typography variant="body2" sx={{ mt: 0.25, color: 'text.primary', overflowWrap: 'anywhere' }}>
-              Goal: {sprint.goal}
+            <Typography variant="body2" sx={{ mt: 0.75, overflowWrap: 'anywhere' }}>
+              <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>Goal:</Box> {sprint.goal}
             </Typography>
           )}
         </Box>
@@ -66,30 +82,11 @@ export default function SprintBoardHeader({
             '& > .MuiButton-root': { flex: { xs: '1 1 auto', sm: '0 0 auto' } },
           }}
         >
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<AutoAwesomeOutlined />}
-            onClick={onSummarize}
-            disabled={isSummarizing}
-            sx={{
-              minHeight: { xs: 40, sm: 42 },
-              px: 2,
-              borderRadius: '8px',
-              fontSize: '0.875rem',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {isSummarizing ? 'Summarizing…' : hasSummary ? 'View summary' : 'Summarize'}
-          </Button>
+          <AiButton onClick={onSummarize} loading={isSummarizing} loadingPosition="start">
+            {isSummarizing ? 'Summarizing' : hasSummary ? 'View summary' : 'Summarize'}
+          </AiButton>
           {sprint.status === 'active' && (
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<CheckCircleOutlined />}
-              onClick={onComplete}
-              sx={{ ...pageHeaderButtonSx, whiteSpace: 'nowrap', color: 'common.white' }}
-            >
+            <Button variant="contained" startIcon={<CheckCircleOutlined />} onClick={onComplete}>
               Complete sprint
             </Button>
           )}
@@ -98,7 +95,7 @@ export default function SprintBoardHeader({
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={1.5}
-        sx={{ alignItems: { sm: 'center' }, mt: 1.5 }}
+        sx={{ alignItems: { sm: 'center' }, mt: 2 }}
       >
         <LinearProgress
           variant="determinate"
@@ -107,6 +104,8 @@ export default function SprintBoardHeader({
           sx={{ flex: 1, height: 8, borderRadius: 4 }}
         />
         <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: { sm: 'nowrap' } }}>
+          <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{Math.round(progress)}%</Box>
+          {' · '}
           {stats.donePoints} / {stats.totalPoints} pts · {stats.doneTodos} / {stats.totalTodos} todos done
         </Typography>
       </Stack>

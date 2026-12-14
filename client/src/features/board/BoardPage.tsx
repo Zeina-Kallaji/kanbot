@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   DndContext,
   DragOverlay,
@@ -7,7 +8,7 @@ import {
   type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { Alert, Box, Button, Card, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, Container, Paper, Stack, Typography } from '@mui/material';
 import { ArrowBackOutlined } from '@mui/icons-material';
 import type { CompleteSprintRequest, Todo, TodoStatus } from '../../types/api';
 import { useSprints } from '../../hooks/sprints/useSprints';
@@ -19,7 +20,7 @@ import { useTodoDetails } from '../../hooks/todos/useTodoDetails';
 import { useDndSensors } from '../../hooks/useDndSensors';
 import { BOARD_COLUMNS, TODO_STATUS_LABELS } from '../../lib/labels';
 import { toast } from '../../lib/toast';
-import LoadingSpinner from '../../components/LoadingSpinner';
+import { BoardSkeleton } from '../../components/Skeletons';
 import ErrorState from '../../components/ErrorState';
 import TodoDetailsDialog from '../backlog/components/TodoDetailsDialog';
 import CompleteSprintDialog from './CompleteSprintDialog';
@@ -51,6 +52,7 @@ const announcements: Announcements = {
 
 export default function BoardPage() {
   const { projectId = '' } = useParams<{ projectId: string }>();
+  useDocumentTitle('Active sprint');
   const navigate = useNavigate();
   const sprintsQuery = useSprints(projectId);
   const sprints = sprintsQuery.data?.sprints ?? [];
@@ -65,13 +67,12 @@ export default function BoardPage() {
   const [activeDragTodo, setActiveDragTodo] = useState<Todo | null>(null);
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
   const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
-  const [boardError, setBoardError] = useState<string | null>(null);
 
   if (!projectId) {
     return <ErrorState message="Project ID is missing from the URL." />;
   }
   if (sprintsQuery.isLoading) {
-    return <LoadingSpinner message="Loading sprint..." />;
+    return <BoardSkeleton />;
   }
   if (sprintsQuery.error) {
     return (
@@ -104,7 +105,7 @@ export default function BoardPage() {
     );
   }
   if (boardQuery.isLoading) {
-    return <LoadingSpinner message="Loading sprint board..." />;
+    return <BoardSkeleton />;
   }
   if (boardQuery.error) {
     return (
@@ -150,7 +151,6 @@ export default function BoardPage() {
 
   async function moveTodo(todo: Todo, status: TodoStatus, position: number) {
     if (!sprint) return;
-    setBoardError(null);
     try {
       await moveTodoMutation.mutateAsync({
         projectId,
@@ -158,7 +158,7 @@ export default function BoardPage() {
         data: { sprintId: sprint.id, status, position },
       });
     } catch (error) {
-      setBoardError(error instanceof Error ? error.message : 'Failed to move todo.');
+      toast.error(error instanceof Error ? error.message : 'Failed to move todo.');
     }
   }
 
@@ -204,12 +204,6 @@ export default function BoardPage() {
           onComplete={() => setCompleteDialogOpen(true)}
         />
 
-        {boardError && (
-          <Alert severity="error" onClose={() => setBoardError(null)}>
-            {boardError}
-          </Alert>
-        )}
-
         <DndContext
           sensors={sensors}
           collisionDetection={closestCorners}
@@ -227,20 +221,23 @@ export default function BoardPage() {
             aria-label="Sprint board columns"
             sx={{
               display: 'grid',
-              gridTemplateColumns: {
-                xs: 'repeat(1, minmax(0, 1fr))',
-                sm: 'repeat(2, minmax(0, 1fr))',
-                lg: 'repeat(4, minmax(0, 1fr))',
-              },
-              gridAutoRows: '1fr',
+              // Phones and tablets: swipe between columns. Desktop: all four side by side.
+              gridAutoFlow: { xs: 'column', lg: 'row' },
+              gridAutoColumns: { xs: 'minmax(280px, 82%)', sm: 'minmax(300px, 46%)' },
+              gridTemplateColumns: { lg: 'repeat(4, minmax(0, 1fr))' },
+              overflowX: { xs: 'auto', lg: 'visible' },
+              scrollSnapType: { xs: 'x mandatory', lg: 'none' },
+              scrollPaddingInline: 12,
               gap: 1.5,
-              alignItems: 'stretch',
+              alignItems: 'start',
               minWidth: 0,
+              pb: { xs: 1, lg: 0 },
+              '&:focus-visible': { outline: '2px solid', outlineColor: 'custom.focus', outlineOffset: 4, borderRadius: 1 },
             }}
           >
             {BOARD_COLUMNS.map(({ status, label }) => (
               <BoardColumn key={status} status={status} label={label} todos={board[status]}>
-                <Stack spacing={2} sx={{ flex: 1, minHeight: 200 }}>
+                <Stack spacing={1.25} sx={{ minHeight: 120 }}>
                   {board[status].map((todo) => (
                     <BoardTodoCard
                       key={todo.id}
@@ -250,9 +247,18 @@ export default function BoardPage() {
                     />
                   ))}
                   {board[status].length === 0 && (
-                    <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-                      No todos
-                    </Typography>
+                    <Box
+                      sx={{
+                        border: '1px dashed',
+                        borderColor: 'custom.borderStrong',
+                        borderRadius: 1.5,
+                        py: 3,
+                        px: 2,
+                        textAlign: 'center',
+                      }}
+                    >
+                      <Typography variant="body2">Drop a todo here</Typography>
+                    </Box>
                   )}
                 </Stack>
               </BoardColumn>
@@ -260,7 +266,15 @@ export default function BoardPage() {
           </Box>
           <DragOverlay>
             {activeDragTodo ? (
-              <Card variant="outlined" sx={{ cursor: 'grabbing', boxShadow: 6, transform: 'rotate(2deg)' }}>
+              <Card
+                variant="outlined"
+                sx={{
+                  cursor: 'grabbing',
+                  boxShadow: '0 16px 32px -8px rgba(16,24,40,.3)',
+                  transform: 'rotate(2deg)',
+                  '@media (prefers-reduced-motion: reduce)': { transform: 'none' },
+                }}
+              >
                 <TodoCardContent todo={activeDragTodo} />
               </Card>
             ) : null}

@@ -24,6 +24,7 @@ import { formatSprintDates } from '../../lib/sprintFormat';
 import type { Sprint } from '../../types/api';
 import { TODO_STATUSES } from '../../types/api';
 import SprintSummaryContent from './components/SprintSummaryContent';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 function buildStats(sprint: Sprint) {
   const totalTodos = sprint.stats.totalTodos;
@@ -46,6 +47,7 @@ function buildStats(sprint: Sprint) {
 export default function SprintsPage() {
   const navigate = useNavigate();
   const { projectId = '', sprintId } = useParams<{ projectId: string; sprintId?: string }>();
+  useDocumentTitle('Sprints');
 
   const sprintsQuery = useSprints(projectId);
   const sprints = sprintsQuery.data?.sprints ?? [];

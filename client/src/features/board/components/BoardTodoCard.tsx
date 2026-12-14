@@ -6,16 +6,17 @@ import {
   ButtonBase,
   Card,
   CardContent,
-  Chip,
   IconButton,
   ListItemText,
   Menu,
   MenuItem,
   Stack,
+  Tooltip,
   Typography,
 } from '@mui/material';
-import { DragIndicator, MoreVert } from '@mui/icons-material';
-import TodoLabels from '../../../components/TodoLabels';
+import { EventOutlined, MoreHoriz } from '@mui/icons-material';
+import { format, isBefore, parseISO, startOfDay } from 'date-fns';
+import { PointsBadge, PriorityBadge, TypeBadge } from '../../../components/TodoLabels';
 import { BOARD_COLUMNS } from '../../../lib/labels';
 import type { Todo, TodoStatus } from '../../../types/api';
 
@@ -25,44 +26,70 @@ interface TodoCardContentProps {
   menu?: ReactNode;
 }
 
+function formatDue(dueDate: string): { text: string; overdue: boolean } {
+  const due = parseISO(dueDate);
+  const overdue = isBefore(due, startOfDay(new Date()));
+  return { text: format(due, 'MMM d'), overdue };
+}
+
 export function TodoCardContent({ todo, onOpen, menu }: TodoCardContentProps) {
+  const due = todo.dueDate && todo.status !== 'done' ? formatDue(todo.dueDate) : null;
   return (
-    <CardContent sx={{ p: '12px !important', display: 'flex', alignItems: 'flex-start', gap: 0.75 }}>
-      <DragIndicator aria-hidden="true" sx={{ color: 'text.disabled', flexShrink: 0, mt: 0.25 }} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="caption" color="text.secondary">
+    <CardContent sx={{ p: '10px 12px 12px !important', display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+      <Stack direction="row" sx={{ alignItems: 'center', minHeight: 28, gap: 0.75 }}>
+        <Typography
+          variant="caption"
+          sx={{ color: 'text.secondary', fontWeight: 500, fontVariantNumeric: 'tabular-nums', flex: 1 }}
+        >
           {todo.key}
         </Typography>
-        {onOpen ? (
-          <ButtonBase
-            onClick={onOpen}
-            onPointerDown={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-            sx={{
-              display: 'block',
-              width: '100%',
-              textAlign: 'left',
-              borderRadius: 0.5,
-              my: 0.5,
-              '&:hover .todo-title': { textDecoration: 'underline' },
-              '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
-            }}
-          >
-            <Typography className="todo-title" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-              {todo.title}
-            </Typography>
-          </ButtonBase>
-        ) : (
-          <Typography sx={{ my: 0.5, fontWeight: 600, overflowWrap: 'anywhere' }}>
+        {menu}
+      </Stack>
+      {onOpen ? (
+        <ButtonBase
+          onClick={onOpen}
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+          sx={{
+            display: 'block',
+            width: '100%',
+            textAlign: 'left',
+            borderRadius: 1,
+            '&:hover .todo-title': { color: 'primary.main' },
+          }}
+        >
+          <Typography className="todo-title" sx={{ fontWeight: 600, overflowWrap: 'anywhere', lineHeight: 1.4 }}>
             {todo.title}
           </Typography>
+        </ButtonBase>
+      ) : (
+        <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere', lineHeight: 1.4 }}>{todo.title}</Typography>
+      )}
+      <Stack direction="row" sx={{ alignItems: 'center', gap: '6px', flexWrap: 'wrap', mt: 0.5 }}>
+        <TypeBadge type={todo.type} />
+        <PriorityBadge priority={todo.priority} />
+        <Box sx={{ flex: 1 }} />
+        {due && (
+          <Tooltip title={due.overdue ? 'Overdue' : 'Due date'}>
+            <Box
+              component="span"
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                fontSize: '0.75rem',
+                fontWeight: due.overdue ? 600 : 500,
+                color: due.overdue ? 'custom.overdue' : 'text.secondary',
+                '& .MuiSvgIcon-root': { fontSize: 14 },
+              }}
+            >
+              <EventOutlined aria-hidden="true" />
+              {due.text}
+            </Box>
+          </Tooltip>
         )}
-        <Stack direction="row" spacing={0.6} sx={{ flexWrap: 'wrap', gap: 1.75 }}>
-          <TodoLabels type={todo.type} priority={todo.priority} />
-          <Chip size="small" label={`${todo.storyPoints ?? 0} pts`} variant="outlined" />
-        </Stack>
-      </Box>
-      {menu}
+        <PointsBadge points={todo.storyPoints} />
+      </Stack>
     </CardContent>
   );
 }
@@ -123,9 +150,9 @@ export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTod
               onPointerDown={(event) => event.stopPropagation()}
               onKeyDown={(event) => event.stopPropagation()}
               onClick={(event) => setAnchorEl(event.currentTarget)}
-              sx={{ mt: -0.5, mr: -0.5 }}
+              sx={{ width: 28, height: 28, mr: -0.5, color: "text.secondary" }}
             >
-              <MoreVert fontSize="small" />
+              <MoreHoriz fontSize="small" />
             </IconButton>
             <Menu
               id={menuId}
