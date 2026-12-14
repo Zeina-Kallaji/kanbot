@@ -18,30 +18,52 @@ import {
   Typography,
 } from '@mui/material';
 import {
-  CalendarMonth,
+  CalendarMonthOutlined,
+  DarkModeOutlined,
   ExpandMore,
-  FolderCopy,
-  FolderOpen,
+  FolderCopyOutlined,
+  FormatListBulletedRounded,
+  LightModeOutlined,
   Logout,
-  SmartToy,
-  ViewKanban,
+  ViewKanbanOutlined,
 } from '@mui/icons-material';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useProjects } from '../../hooks/projects/useProjects';
+import { useThemeMode } from '../../theme/useThemeMode';
+import { AiSparkleIcon } from '../AiButton';
 
 interface NavItem {
   label: string;
   icon: ReactNode;
-  /** Section after /projects/:id/, or null for an action that is not a page. */
-  section: 'backlog' | 'board' | 'sprints' | null;
+  /** Section after /projects/:id/. */
+  section: 'backlog' | 'board' | 'sprints';
 }
 
 const navItems: NavItem[] = [
-  { label: 'Backlog', icon: <FolderOpen />, section: 'backlog' },
-  { label: 'Active Sprint', icon: <ViewKanban />, section: 'board' },
-  { label: 'Sprints', icon: <CalendarMonth />, section: 'sprints' },
-  { label: 'AI Assistant', icon: <SmartToy />, section: null },
+  { label: 'Backlog', icon: <FormatListBulletedRounded />, section: 'backlog' },
+  { label: 'Active sprint', icon: <ViewKanbanOutlined />, section: 'board' },
+  { label: 'Sprints', icon: <CalendarMonthOutlined />, section: 'sprints' },
 ];
+
+const sectionLabelSx = {
+  display: 'block',
+  px: 1.5,
+  mb: 0.5,
+  fontSize: '0.6875rem',
+  fontWeight: 600,
+  letterSpacing: '0.06em',
+  textTransform: 'uppercase',
+  color: 'text.secondary',
+} as const;
+
+const navItemSx = {
+  borderRadius: 1.5,
+  mb: 0.25,
+  minHeight: 38,
+  px: 1.5,
+  color: 'text.secondary',
+  '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
+} as const;
 
 const selectedItemSx = {
   '&.Mui-selected': {
@@ -61,6 +83,7 @@ interface AppSidebarProps {
 
 export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: AppSidebarProps) {
   const { user, logout } = useAuth();
+  const { mode, toggleMode } = useThemeMode();
   const navigate = useNavigate();
   const location = useLocation();
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
@@ -146,70 +169,78 @@ export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: A
         </FormControl>
       </Box>
 
-      <Typography variant="caption" color="text.secondary" sx={{ px: 3, pt: 1, pb: 0.5 }}>
-        PROJECT
-      </Typography>
-
-      {/* Project navigation */}
-      <List component="nav" aria-label="Project" sx={{ flex: '0 0 auto', px: 2, py: 0.5 }}>
-        {navItems.map((item) => {
-          const selected = item.section !== null && currentSection === item.section;
-          return (
-            <ListItemButton
-              key={item.label}
-              selected={selected}
-              aria-current={selected ? 'page' : undefined}
-              disabled={!projectId}
-              onClick={() => {
-                if (item.section === null) {
+      <Box sx={{ px: 2, flex: 1, minHeight: 0, overflowY: 'auto' }}>
+        {projectId ? (
+          <>
+            <Typography component="h2" sx={sectionLabelSx}>
+              Project
+            </Typography>
+            {/* Project navigation */}
+            <List component="nav" aria-label="Project" sx={{ py: 0.5 }}>
+              {navItems.map((item) => {
+                const selected = currentSection === item.section;
+                return (
+                  <ListItemButton
+                    key={item.label}
+                    selected={selected}
+                    aria-current={selected ? 'page' : undefined}
+                    onClick={() => go(`/projects/${projectId}/${item.section}`)}
+                    sx={[navItemSx, selectedItemSx]}
+                  >
+                    <ListItemIcon sx={{ minWidth: 34, color: selected ? 'primary.main' : 'inherit', '& svg': { fontSize: 20 } }}>
+                      {item.icon}
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={item.label}
+                      slotProps={{
+                        primary: { sx: { fontSize: '0.875rem', fontWeight: selected ? 600 : 500 } },
+                      }}
+                    />
+                  </ListItemButton>
+                );
+              })}
+              {/* An action, not a page: opens the assistant drawer. */}
+              <ListItemButton
+                onClick={() => {
                   onOpenAssistant();
                   onNavigate();
-                  return;
-                }
-                go(`/projects/${projectId}/${item.section}`);
-              }}
-              sx={{
-                borderRadius: 1.5,
-                mb: 0.5,
-                color: selected ? 'primary.main' : 'text.secondary',
-                '&:hover': { bgcolor: 'action.hover' },
-                ...selectedItemSx,
-              }}
-            >
-              <ListItemIcon sx={{ minWidth: 40, color: selected ? 'primary.main' : 'text.secondary' }}>
-                {item.icon}
-              </ListItemIcon>
-              <ListItemText
-                primary={item.label}
-                slotProps={{
-                  primary: { sx: { fontSize: '0.875rem', fontWeight: selected ? 600 : 500 } },
                 }}
-              />
-            </ListItemButton>
-          );
-        })}
-      </List>
+                sx={navItemSx}
+              >
+                <ListItemIcon sx={{ minWidth: 34, '& svg': { fontSize: 20 } }}>
+                  <AiSparkleIcon />
+                </ListItemIcon>
+                <ListItemText
+                  primary="Ask AI assistant"
+                  slotProps={{ primary: { sx: { fontSize: '0.875rem', fontWeight: 500 } } }}
+                />
+              </ListItemButton>
+            </List>
+          </>
+        ) : (
+          <Typography variant="body2" sx={{ px: 1.5, py: 1 }}>
+            Choose a project to see its backlog, board and sprints.
+          </Typography>
+        )}
 
-      <Divider sx={{ mx: 2, my: 1.5 }} />
-
-      {/* Projects list */}
-      <Box sx={{ px: 2, flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 1, mb: 0.5 }}>
-          PROJECTS
-        </Typography>
+        <Divider sx={{ my: 1.5 }} />
 
         <ListItemButton
           selected={location.pathname === '/projects'}
+          aria-current={location.pathname === '/projects' ? 'page' : undefined}
           onClick={() => go('/projects')}
-          sx={{ mt: 0.5, borderRadius: 1.5, ...selectedItemSx }}
+          sx={[navItemSx, selectedItemSx]}
         >
-          <ListItemIcon sx={{ minWidth: 32 }}>
-            <FolderCopy fontSize="small" />
+          <ListItemIcon sx={{ minWidth: 34, color: 'inherit', '& svg': { fontSize: 20 } }}>
+            <FolderCopyOutlined />
           </ListItemIcon>
-          <ListItemText primary="All Projects" slotProps={{ primary: { sx: { fontSize: '0.875rem' } } }} />
+          <ListItemText
+            primary="All projects"
+            slotProps={{ primary: { sx: { fontSize: '0.875rem', fontWeight: 500 } } }}
+          />
         </ListItemButton>
 
-        {isError ? (
+        {isError && (
           <Alert
             severity="error"
             action={
@@ -221,36 +252,6 @@ export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: A
           >
             Projects could not be loaded.
           </Alert>
-        ) : isLoading ? (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 1, py: 1 }}>
-            Loading projects...
-          </Typography>
-        ) : projects.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 1, py: 1 }}>
-            No projects yet.
-          </Typography>
-        ) : (
-          projects.map((project) => {
-            const selected = project.id === projectId;
-            return (
-              <ListItemButton
-                key={project.id}
-                selected={selected}
-                aria-current={selected ? 'true' : undefined}
-                onClick={() => go(`/projects/${project.id}/backlog`)}
-                title={project.name}
-                sx={{ minWidth: 0, px: 1.5, py: 0.75, borderRadius: 1.5, ...selectedItemSx }}
-              >
-                <ListItemIcon sx={{ minWidth: 32, color: selected ? 'primary.main' : 'text.secondary' }}>
-                  <FolderOpen fontSize="small" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={project.name}
-                  slotProps={{ primary: { noWrap: true, sx: { fontSize: '0.875rem' } } }}
-                />
-              </ListItemButton>
-            );
-          })
         )}
       </Box>
 
@@ -270,11 +271,10 @@ export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: A
             justifyContent: 'flex-start',
             textAlign: 'left',
             gap: 1.5,
-            p: 1.5,
+            p: 1,
             borderRadius: 1.5,
             transition: 'background-color 0.2s',
             '&:hover': { bgcolor: 'action.hover' },
-            '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
           }}
         >
           <Avatar sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontSize: '0.875rem', fontWeight: 600 }}>
@@ -296,8 +296,21 @@ export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: A
         anchorEl={accountAnchor}
         open={Boolean(accountAnchor)}
         onClose={() => setAccountAnchor(null)}
-        slotProps={{ paper: { sx: { width: 200, mt: -1 } } }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        slotProps={{ paper: { sx: { width: 216, mt: -1 } } }}
       >
+        <MenuItem
+          onClick={() => {
+            toggleMode();
+          }}
+        >
+          <ListItemIcon>
+            {mode === 'dark' ? <LightModeOutlined fontSize="small" /> : <DarkModeOutlined fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText>{mode === 'dark' ? 'Light mode' : 'Dark mode'}</ListItemText>
+        </MenuItem>
+        <Divider />
         <MenuItem
           onClick={() => {
             setAccountAnchor(null);
