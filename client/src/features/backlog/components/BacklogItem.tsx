@@ -1,6 +1,6 @@
 // client/src/features/backlog/components/BacklogItem.tsx
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import {
   Box,
@@ -58,6 +58,7 @@ export default function BacklogItem({
   roundBottomCorners,
 }: BacklogItemProps) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const menuId = useId();
   const open = Boolean(anchorEl);
   const {
     attributes,
@@ -246,8 +247,8 @@ export default function BacklogItem({
             size="small"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={handleMenuClick}
-            aria-label="More options"
-            aria-controls={open ? 'todo-menu' : undefined}
+            aria-label={`Actions for ${todo.key}`}
+            aria-controls={open ? menuId : undefined}
             aria-haspopup="true"
             aria-expanded={open ? 'true' : undefined}
           >
@@ -255,7 +256,7 @@ export default function BacklogItem({
           </IconButton>
 
           <Menu
-            id="todo-menu"
+            id={menuId}
             anchorEl={anchorEl}
             open={open}
             onClose={handleMenuClose}
@@ -303,4 +304,4 @@ export default function BacklogItem({
       </Box>
     </Paper>
   );
-}
+}
