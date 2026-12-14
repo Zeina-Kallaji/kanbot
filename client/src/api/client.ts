@@ -32,6 +32,31 @@ function getToken(): string | null {
   return localStorage.getItem('kanbot_token');
 }
 
+async function readErrorBody(response: Response): Promise<ApiErrorBody | null> {
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) return null;
+  try {
+    return (await response.json()) as ApiErrorBody;
+  } catch {
+    return null;
+  }
+}
+
+function fallbackErrorCode(status: number): ErrorCode {
+  if (status === 401) return 'UNAUTHORIZED';
+  if (status === 404) return 'NOT_FOUND';
+  if (status === 429) return 'RATE_LIMITED';
+  return 'INTERNAL_ERROR';
+}
+
+function fallbackErrorMessage(status: number): string {
+  if (status === 429) return 'Too many requests. Please wait a moment and try again.';
+  if (status === 502 || status === 503 || status === 504) {
+    return 'The server is temporarily unavailable. Please try again.';
+  }
+  return `Request failed (${status}). Please try again.`;
+}
+
 export async function request<T>(
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
@@ -61,19 +86,24 @@ export async function request<T>(
     }
     
     if (!response.ok) {
-      const errorBody: ApiErrorBody = await response.json();
-      
-      if (response.status === 401 && !path.includes('/auth/login')) {
-        if (onUnauthorizedCallback) {
-          onUnauthorizedCallback();
-        }
+      const errorBody = await readErrorBody(response);
+
+      // Only the first 401 of a burst ends the session: the callback clears
+      // the token, so later parallel 401s see no token and are ignored.
+      if (
+        response.status === 401 &&
+        !path.includes('/auth/login') &&
+        token &&
+        getToken() === token
+      ) {
+        onUnauthorizedCallback?.();
       }
-      
+
       throw new ApiError(
         response.status,
-        errorBody.error.code,
-        errorBody.error.message,
-        errorBody.error.details
+        errorBody?.error?.code ?? fallbackErrorCode(response.status),
+        errorBody?.error?.message ?? fallbackErrorMessage(response.status),
+        errorBody?.error?.details
       );
     }
     
@@ -85,7 +115,7 @@ export async function request<T>(
       throw error;
     }
     
-    if (error instanceof TypeError && error.message.includes('fetch')) {
+    if (error instanceof TypeError) {
       throw new ApiError(
         0,
         'INTERNAL_ERROR',

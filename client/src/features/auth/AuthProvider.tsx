@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { AuthContext } from './AuthContext';
 import type { User } from '../../types/api';
 import { me } from '../../api/auth';
@@ -16,6 +17,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const initializedRef = useRef(false);
+  const queryClient = useQueryClient();
 
   /**
    * Handle session expiration (401 from any API call)
@@ -24,10 +26,11 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const handleSessionExpired = useCallback(() => {
     setUser(null);
     localStorage.removeItem(TOKEN_KEY);
+    queryClient.clear();
     toast.warning('Your session has expired. Please log in again.');
     const returnUrl = location.pathname + location.search;
     navigate(`/login?redirect=${encodeURIComponent(returnUrl)}`, { replace: true });
-  }, [navigate, location.pathname, location.search]);
+  }, [navigate, location.pathname, location.search, queryClient]);
 
   /**
    * Initialize authentication state on mount
@@ -86,9 +89,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
+    queryClient.clear();
     navigate('/login', { replace: true });
     toast.info('You have been logged out.');
-  }, [navigate]);
+  }, [navigate, queryClient]);
 
   if (isLoading) {
     return <LoadingSpinner fullPage message="Loading your session..." />;

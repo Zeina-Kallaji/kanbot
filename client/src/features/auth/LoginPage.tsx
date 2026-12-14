@@ -47,6 +47,14 @@ type LoginFormData = z.infer<typeof loginSchema>;
  * - 401 shows server message above the form
  * - On success, go to ?redirect= or /projects
  */
+/** Only allow same-app paths ("/x"), never protocol-relative ("//host") or absolute URLs. */
+function safeRedirect(value: string | null): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
+    return '/projects';
+  }
+  return value;
+}
+
 export default function LoginPage() {
   const [serverError, setServerError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
@@ -74,8 +82,7 @@ export default function LoginPage() {
       authLogin(response.token, response.user);
 
       // Redirect to intended page or projects
-      const redirectUrl = searchParams.get('redirect') || '/projects';
-      navigate(redirectUrl, { replace: true });
+      navigate(safeRedirect(searchParams.get('redirect')), { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
         // Show server error message above form
