@@ -58,6 +58,16 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const followSystem = useCallback(() => {
+    setHasUserChoice(false);
+    setModeState(getSystemMode());
+    try {
+      window.localStorage.removeItem(THEME_MODE_KEY);
+    } catch {
+      // Nothing was stored, so there is nothing to forget.
+    }
+  }, []);
+
   const toggleMode = useCallback(() => {
     setMode(mode === 'light' ? 'dark' : 'light');
   }, [mode, setMode]);
@@ -106,8 +116,8 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   }, [hasUserChoice]);
 
   const contextValue = useMemo(
-    () => ({ mode, toggleMode, setMode }),
-    [mode, setMode, toggleMode],
+    () => ({ mode, toggleMode, setMode, followsSystem: !hasUserChoice, followSystem }),
+    [mode, setMode, toggleMode, hasUserChoice, followSystem],
   );
 
   return (

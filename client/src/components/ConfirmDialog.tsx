@@ -14,8 +14,9 @@ interface Props {
   /**
    * "delete": confirming is the red button.
    * "leave": staying is the main button, confirming is the quiet one.
+   * "confirm": nothing is lost, so confirming is the main button.
    */
-  tone?: 'delete' | 'leave';
+  tone?: 'delete' | 'leave' | 'confirm';
   /** The user must type this before confirming (for the riskiest actions). */
   confirmPhrase?: string;
   loading?: boolean;
@@ -130,10 +131,17 @@ function ConfirmContent({
           </>
         ) : (
           <>
-            <Button variant="outlined" color="inherit" onClick={onClose} disabled={loading} autoFocus={!confirmPhrase}>
+            <Button variant="outlined" color="inherit" onClick={onClose} disabled={loading} autoFocus={tone === 'delete' && !confirmPhrase}>
               {cancelText}
             </Button>
-            <Button type="submit" variant="contained" color="error" loading={loading} disabled={!allowed}>
+            <Button
+              type="submit"
+              variant="contained"
+              color={tone === 'delete' ? 'error' : 'primary'}
+              loading={loading}
+              disabled={!allowed}
+              autoFocus={tone === 'confirm'}
+            >
               {confirmText}
             </Button>
           </>

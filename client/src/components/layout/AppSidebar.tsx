@@ -1,8 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Alert,
-  Avatar,
   Box,
   Button,
   ButtonBase,
@@ -12,23 +11,20 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Menu,
   MenuItem,
   Select,
   Typography,
 } from '@mui/material';
 import {
   CalendarMonthOutlined,
-  ExpandMore,
   FolderCopyOutlined,
   FormatListBulletedRounded,
-  Logout,
   ViewKanbanOutlined,
 } from '@mui/icons-material';
-import { useAuth } from '../../features/auth/AuthContext';
 import { useProjects } from '../../hooks/projects/useProjects';
 import { AiSparkleIcon } from '../AiButton';
 import ThemeToggle from '../ThemeToggle';
+import AccountMenu from './AccountMenu';
 
 interface NavItem {
   label: string;
@@ -80,10 +76,8 @@ interface AppSidebarProps {
 }
 
 export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: AppSidebarProps) {
-  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
   const { data, isLoading, isError, refetch } = useProjects();
   const projects = data?.projects ?? [];
   const selectedProjectId = projects.some((project) => project.id === projectId) ? projectId : '';
@@ -259,61 +253,7 @@ export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: A
 
       <Divider />
 
-      {/* Account (AUTH-4) */}
-      <Box sx={{ p: 2 }}>
-        <ButtonBase
-          onClick={(event) => setAccountAnchor(event.currentTarget)}
-          aria-label="Account menu"
-          aria-haspopup="true"
-          aria-expanded={accountAnchor ? 'true' : undefined}
-          sx={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-            textAlign: 'left',
-            gap: 1.5,
-            p: 1,
-            borderRadius: 1.5,
-            transition: 'background-color 0.2s',
-            '&:hover': { bgcolor: 'action.hover' },
-          }}
-        >
-          <Avatar sx={{ width: 36, height: 36, bgcolor: 'custom.primaryFill', color: 'common.white', fontSize: '0.875rem', fontWeight: 600 }}>
-            {user?.name?.charAt(0).toUpperCase() || 'U'}
-          </Avatar>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="body2" noWrap sx={{ fontWeight: 500, color: 'text.primary' }}>
-              {user?.name}
-            </Typography>
-            <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
-              {user?.email}
-            </Typography>
-          </Box>
-          <ExpandMore fontSize="small" sx={{ color: 'text.secondary' }} />
-        </ButtonBase>
-      </Box>
-
-      <Menu
-        anchorEl={accountAnchor}
-        open={Boolean(accountAnchor)}
-        onClose={() => setAccountAnchor(null)}
-        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        slotProps={{ paper: { sx: { width: 216, mt: -1 } } }}
-      >
-        <MenuItem
-          onClick={() => {
-            setAccountAnchor(null);
-            logout();
-          }}
-        >
-          <ListItemIcon>
-            <Logout fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Log out</ListItemText>
-        </MenuItem>
-      </Menu>
+      <AccountMenu />
     </Box>
   );
 }
