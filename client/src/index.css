@@ -30,18 +30,18 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --app-bg: #0f1623;
-  --text-primary: #e6eaf2;
-  --heading-color: #e6eaf2;
-  --link-color: #8fb0ff;
-  --link-hover: #b3caff;
-  --focus-color: #8fb0ff;
-  --scrollbar-track: #0f1623;
-  --scrollbar-thumb: #34435f;
-  --scrollbar-thumb-hover: #7c889e;
-  --selection-bg: #22305a;
-  --selection-text: #e6eaf2;
-  --skip-link-bg: #6f93e6;
+  --app-bg: #141517;
+  --text-primary: #ececee;
+  --heading-color: #ececee;
+  --link-color: #8fb0f5;
+  --link-hover: #b5caf8;
+  --focus-color: #8fb0f5;
+  --scrollbar-track: #141517;
+  --scrollbar-thumb: #44464d;
+  --scrollbar-thumb-hover: #777a83;
+  --selection-bg: #303b58;
+  --selection-text: #ececee;
+  --skip-link-bg: #4169c4;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */

@@ -277,7 +277,7 @@ export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: A
             '&:hover': { bgcolor: 'action.hover' },
           }}
         >
-          <Avatar sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontSize: '0.875rem', fontWeight: 600 }}>
+          <Avatar sx={{ width: 36, height: 36, bgcolor: 'custom.primaryFill', color: 'common.white', fontSize: '0.875rem', fontWeight: 600 }}>
             {user?.name?.charAt(0).toUpperCase() || 'U'}
           </Avatar>
           <Box sx={{ flex: 1, minWidth: 0 }}>

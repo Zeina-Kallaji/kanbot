@@ -16,7 +16,7 @@ export default function DemoBanner() {
         rowGap: 0.5,
         px: { xs: 2, sm: 3 },
         py: 0.75,
-        bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(144, 202, 249, 0.08)' : 'rgba(25, 118, 210, 0.06)'),
+        bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(143, 176, 245, 0.08)' : 'rgba(25, 118, 210, 0.06)'),
         borderBottom: '1px solid',
         borderColor: 'divider',
       }}

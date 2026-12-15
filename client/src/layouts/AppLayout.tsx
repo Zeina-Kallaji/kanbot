@@ -26,7 +26,7 @@ function MobileHeader({ onOpenNavigation }: { onOpenNavigation: () => void }) {
         position: 'sticky',
         top: 0,
         zIndex: (t) => t.zIndex.appBar,
-        bgcolor: 'background.paper',
+        bgcolor: 'custom.panel',
         borderBottom: '1px solid',
         borderColor: 'divider',
       }}
@@ -112,7 +112,7 @@ function AppShell({ projectId }: { projectId: string | undefined }) {
             boxSizing: 'border-box',
             borderRight: '1px solid',
             borderColor: 'divider',
-            bgcolor: 'background.paper',
+            bgcolor: 'custom.panel',
           },
         }}
       >

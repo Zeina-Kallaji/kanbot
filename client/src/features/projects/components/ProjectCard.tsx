@@ -70,7 +70,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
             boxShadow: theme.palette.mode === "dark" ? "none" : 3,
             borderColor:
               theme.palette.mode === "dark"
-                ? "primary.light"
+                ? "custom.borderStrong"
                 : theme.palette.divider,
             transform: "translateY(-2px)",
           },
@@ -93,8 +93,8 @@ export default function ProjectCard({ project }: ProjectCardProps) {
               label={project.key}
               size="small"
               sx={{
-                bgcolor: "primary.main",
-                color: "primary.contrastText",
+                bgcolor: "custom.primaryFill",
+                color: "common.white",
                 fontWeight: 600,
                 fontSize: "0.75rem",
               }}

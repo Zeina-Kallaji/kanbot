@@ -200,12 +200,9 @@ export default function SprintsPage() {
                 ...(currentSprint.status === 'planned' && {
                   backgroundColor: (theme) =>
                     theme.palette.mode === 'dark'
-                      ? theme.palette.primary.main
+                      ? theme.palette.custom.sprintSelected
                       : theme.palette.primary.light,
-                  color: (theme) =>
-                    theme.palette.mode === 'dark'
-                      ? theme.palette.primary.contrastText
-                      : theme.palette.common.white,
+                  color: 'common.white',
                 }),
                 ...(currentSprint.status === 'completed' && {
                   backgroundColor: 'custom.todoCard',

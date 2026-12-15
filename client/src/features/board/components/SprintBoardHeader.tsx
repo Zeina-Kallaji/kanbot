@@ -31,7 +31,7 @@ export default function SprintBoardHeader({
   const overdue = Boolean(remaining?.includes('overdue'));
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>
+    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: 'custom.panel' }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={1.5}
