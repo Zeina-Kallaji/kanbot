@@ -310,7 +310,8 @@ export default function BoardPage() {
               scrollSnapType: { xs: 'x mandatory', lg: 'none' },
               scrollPaddingInline: 12,
               gap: 1.5,
-              alignItems: 'start',
+              // Every column is as tall as the longest one.
+              alignItems: 'stretch',
               minWidth: 0,
               pb: { xs: 1, lg: 0 },
               '&:focus-visible': { outline: '2px solid', outlineColor: 'custom.focus', outlineOffset: 4, borderRadius: 1 },
