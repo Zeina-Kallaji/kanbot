@@ -101,7 +101,8 @@ export default function SprintBoardHeader({
           variant="determinate"
           value={progress}
           aria-label="Sprint progress"
-          sx={{ flex: 1, height: 8, borderRadius: 4 }}
+          // No flex on phones: in a column it would collapse the bar's height.
+          sx={{ flex: { sm: 1 }, height: 8, borderRadius: 4 }}
         />
         <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: { sm: 'nowrap' } }}>
           <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{Math.round(progress)}%</Box>

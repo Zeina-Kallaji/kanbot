@@ -219,7 +219,7 @@ function TodoDetailsForm({
                 bgcolor: 'custom.surfaceSecondary',
                 borderLeft: { md: '1px solid' },
                 borderTop: { xs: '1px solid', md: 0 },
-                borderColor: 'divider',
+                borderColor: { xs: 'divider', md: 'divider' },
               }}
             >
               <FormSelect control={control} name="status" label="Status" options={STATUS_OPTIONS} disabled={busy} />
