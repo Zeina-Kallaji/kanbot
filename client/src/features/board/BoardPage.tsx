@@ -8,8 +8,7 @@ import {
   type DragEndEvent,
   type DragMoveEvent,
 } from '@dnd-kit/core';
-import { Box, Button, Card, Container, Paper, Stack, Typography, useMediaQuery } from '@mui/material';
-import { ArrowBackOutlined } from '@mui/icons-material';
+import { Box, Card, Container, Stack, Typography, useMediaQuery } from '@mui/material';
 import type { CompleteSprintRequest, Todo, TodoStatus } from '../../types/api';
 import { useSprints } from '../../hooks/sprints/useSprints';
 import { useSprintBoard } from '../../hooks/sprints/useSprintBoard';
@@ -28,6 +27,7 @@ import { DROPPING_CLASS, boardCollisionDetection, dropAnimation, getDropTarget }
 import { canMoveTo, nextStatuses, placeTodo, type Placement } from './boardFlow';
 import BoardColumn, { type ColumnDropState } from './components/BoardColumn';
 import BoardTodoCard, { TodoCardContent } from './components/BoardTodoCard';
+import NoActiveSprint from './components/NoActiveSprint';
 import SprintBoardHeader from './components/SprintBoardHeader';
 import SprintSummaryDialog from './components/SprintSummaryDialog';
 
@@ -103,25 +103,7 @@ export default function BoardPage() {
     );
   }
   if (!activeSprint) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 4 }, textAlign: 'center' }}>
-          <Typography variant="h5" sx={{ mb: 1, fontWeight: 700 }}>
-            No active sprint
-          </Typography>
-          <Typography color="textSecondary" sx={{ mb: 2 }}>
-            Plan and start a sprint from the backlog to use the board.
-          </Typography>
-          <Button
-            variant="contained"
-            startIcon={<ArrowBackOutlined />}
-            onClick={() => navigate(`/projects/${projectId}/backlog`)}
-          >
-            Go to backlog
-          </Button>
-        </Paper>
-      </Container>
-    );
+    return <NoActiveSprint projectId={projectId} sprints={sprints} />;
   }
   if (boardQuery.isLoading) {
     return <BoardSkeleton />;

@@ -276,6 +276,7 @@ export default function BacklogPage() {
               onReorder={dnd.reorder}
               onDelete={setTodoToDelete}
               onEdit={(item) => setSprintDialog({ mode: 'edit', sprint: item })}
+              onDeleteSprint={setSprintToDelete}
               onStart={(item) => setSprintDialog({ mode: 'start', sprint: item })}
             />
           ))}

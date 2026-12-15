@@ -1,8 +1,9 @@
 // client/src/features/backlog/components/QuickCreateTodo.tsx
 
-import { useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useRef, useState } from 'react';
 
 import {
+  Button,
   InputAdornment,
   TextField,
 } from '@mui/material';
@@ -13,18 +14,14 @@ import type { KeyboardEvent } from 'react';
 interface QuickCreateTodoProps {
   onCreate: (title: string) => Promise<void>;
   isCreating?: boolean;
-  /** Lets the parent focus the input (e.g. from the empty state). */
-  ref?: Ref<HTMLInputElement>;
 }
 
 export default function QuickCreateTodo({
   onCreate,
   isCreating = false,
-  ref,
 }: QuickCreateTodoProps) {
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
 
   async function handleCreate() {
     const trimmedTitle = title.trim();
@@ -64,20 +61,36 @@ export default function QuickCreateTodo({
       value={title}
       onChange={(event) => setTitle(event.target.value)}
       onKeyDown={handleKeyDown}
-      disabled={isCreating}
-      placeholder="Create a todo: type a title and press Enter"
+      placeholder="Create a todo: type a title"
       size="small"
       slotProps={{
-        htmlInput: { 'aria-label': 'New todo title' },
+        // Read-only while saving: a disabled field would drop the focus.
+        htmlInput: { 'aria-label': 'New todo title', readOnly: isCreating },
         input: {
           startAdornment: (
             <InputAdornment position="start">
               <AddOutlined color="action" />
             </InputAdornment>
           ),
+          endAdornment: (
+            <InputAdornment position="end">
+              <Button
+                size="small"
+                variant="contained"
+                onClick={() => void handleCreate()}
+                disabled={!title.trim()}
+                loading={isCreating}
+                aria-label="Add todo"
+                sx={{ minHeight: 32, minWidth: 56 }}
+              >
+                Add
+              </Button>
+            </InputAdornment>
+          ),
         },
       }}
       sx={{
+        '& .MuiOutlinedInput-root': { minHeight: 48, pr: 1 },
         '& .MuiOutlinedInput-notchedOutline': { borderStyle: 'dashed' },
         '& .Mui-focused .MuiOutlinedInput-notchedOutline': { borderStyle: 'solid' },
       }}

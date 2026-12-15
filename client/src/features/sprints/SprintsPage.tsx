@@ -1,8 +1,7 @@
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { Alert, Box, Button, Container, Paper, Skeleton, Stack, Typography } from '@mui/material';
-import { CalendarMonthOutlined, ReplayOutlined } from '@mui/icons-material';
+import { ReplayOutlined } from '@mui/icons-material';
 import { AiSparkleIcon } from '../../components/AiButton';
-import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import { SprintsSkeleton } from '../../components/Skeletons';
 import { useSprintBoard } from '../../hooks/sprints/useSprintBoard';
@@ -13,6 +12,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import type { SprintStatus } from '../../types/api';
 import TodoDetailsDialog from '../backlog/components/TodoDetailsDialog';
 import SprintOverview from './components/SprintOverview';
+import SprintSteps from './components/SprintSteps';
 import SprintSummaryContent from './components/SprintSummaryContent';
 import SprintTabs from './components/SprintTabs';
 import SprintTodoGroups from './components/SprintTodoGroups';
@@ -57,16 +57,16 @@ export default function SprintsPage() {
   }
   if (!currentSprint) {
     return (
-      <EmptyState
-        icon={<CalendarMonthOutlined />}
-        title="No sprints yet"
-        description="Create a sprint from the backlog, and its progress and summary show up here."
-        action={
-          <Button variant="contained" component={RouterLink} to={`/projects/${projectId}/backlog`}>
-            Go to backlog
-          </Button>
-        }
-      />
+      <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3, md: 4 } }}>
+        <SprintSteps
+          title="Plan your first sprint"
+          action={
+            <Button variant="contained" component={RouterLink} to={`/projects/${projectId}/backlog`}>
+              Go to backlog
+            </Button>
+          }
+        />
+      </Container>
     );
   }
 

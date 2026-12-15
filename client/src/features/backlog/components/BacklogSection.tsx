@@ -1,14 +1,12 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Box, Button, Collapse, IconButton, Paper, Stack, Typography } from '@mui/material';
 import {
-  AddOutlined,
-  InboxOutlined,
   KeyboardArrowDownOutlined,
   KeyboardArrowRightOutlined,
   SearchOffOutlined,
 } from '@mui/icons-material';
 import type { Sprint, Todo } from '../../../types/api';
-import AiButton from '../../../components/AiButton';
+import { AiSparkleIcon } from '../../../components/AiButton';
 import { formatPoints } from '../../../lib/labels';
 import BacklogList from './BacklogList';
 import QuickCreateTodo from './QuickCreateTodo';
@@ -46,7 +44,6 @@ export default function BacklogSection({
   onGenerateTodos,
 }: BacklogSectionProps) {
   const [expanded, setExpanded] = useState(true);
-  const quickCreateRef = useRef<HTMLInputElement>(null);
   const isEmpty = allTodos.length === 0;
 
   return (
@@ -92,44 +89,13 @@ export default function BacklogSection({
 
       <Collapse in={expanded}>
         <Box>
-          {visibleTodos.length === 0 && (
-            <Box sx={{ py: 5, px: 2, textAlign: 'center' }}>
-              <Box
-                aria-hidden="true"
-                sx={{
-                  width: 48,
-                  height: 48,
-                  mx: 'auto',
-                  mb: 1.5,
-                  borderRadius: '50%',
-                  display: 'grid',
-                  placeItems: 'center',
-                  bgcolor: 'custom.primarySoft',
-                  color: 'primary.main',
-                }}
-              >
-                {isEmpty ? <InboxOutlined /> : <SearchOffOutlined />}
-              </Box>
+          {!isEmpty && visibleTodos.length === 0 && (
+            <Box sx={{ pt: 5, px: 2, textAlign: 'center' }}>
+              <SearchOffOutlined aria-hidden="true" sx={{ mb: 1, color: 'text.secondary' }} />
               <Typography variant="h3" sx={{ mb: 0.5 }}>
-                {isEmpty ? 'Your backlog is empty' : 'No matching todos'}
+                No matching todos
               </Typography>
-              <Typography variant="body2" sx={{ mb: 2 }}>
-                {isEmpty
-                  ? 'Create your first todo to start organizing your project.'
-                  : 'Try changing your search or filters.'}
-              </Typography>
-              {isEmpty && (
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'center' }}>
-                  <Button
-                    variant="contained"
-                    startIcon={<AddOutlined />}
-                    onClick={() => quickCreateRef.current?.focus()}
-                  >
-                    Create todo
-                  </Button>
-                  <AiButton onClick={onGenerateTodos}>Generate todos with AI</AiButton>
-                </Stack>
-              )}
+              <Typography variant="body2">Try changing your search or filters.</Typography>
             </Box>
           )}
 
@@ -144,9 +110,44 @@ export default function BacklogSection({
             onDelete={onDelete}
           />
 
-          <Box sx={{ p: { xs: 1.5, sm: 2 }, borderTop: visibleTodos.length > 0 ? '1px solid' : 0, borderColor: 'divider' }}>
-            <QuickCreateTodo ref={quickCreateRef} onCreate={onCreate} isCreating={isCreating} />
+          {isEmpty && (
+            <Box sx={{ px: 2, textAlign: 'center' }}>
+              <Typography variant="h2" component="h3">
+                What needs to be done?
+              </Typography>
+              <Typography variant="body2" sx={{ mt: 0.5 }}>
+                Add a todo here, then plan it into a sprint.
+              </Typography>
+            </Box>
+          )}
+
+          {/* One field for both states, so it keeps focus after the first todo is added. */}
+          <Box
+            sx={
+              isEmpty
+                ? { maxWidth: 560, mx: 'auto', px: 2, pt: 2.5 }
+                : { p: { xs: 1.5, sm: 2 }, borderTop: visibleTodos.length > 0 ? '1px solid' : 0, borderColor: 'divider' }
+            }
+          >
+            <QuickCreateTodo onCreate={onCreate} isCreating={isCreating} />
           </Box>
+
+          {isEmpty && (
+            <Stack
+              direction="row"
+              sx={{ justifyContent: 'center', alignItems: 'center', gap: 0.5, pt: 1.5, pb: 6 }}
+            >
+              <Typography variant="body2">or</Typography>
+              <Button
+                size="small"
+                startIcon={<AiSparkleIcon />}
+                onClick={onGenerateTodos}
+                sx={{ color: 'primary.main', px: 1 }}
+              >
+                Generate todos with AI
+              </Button>
+            </Stack>
+          )}
         </Box>
       </Collapse>
     </Paper>

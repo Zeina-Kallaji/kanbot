@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Box,
   Button,
   Collapse,
   IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
   Paper,
   Stack,
   Tooltip,
@@ -12,8 +16,9 @@ import {
 import {
   KeyboardArrowDownOutlined,
   KeyboardArrowRightOutlined,
+  DeleteOutlineRounded,
   EditOutlined,
-  PlayArrowOutlined,
+  MoreHoriz,
 } from "@mui/icons-material";
 import type { Sprint, Todo } from "../../../types/api";
 import { formatPoints, SPRINT_STATUS_LABELS } from "../../../lib/labels";
@@ -30,6 +35,7 @@ interface SprintSectionProps {
   onReorder: (todo: Todo, position: number) => void;
   onDelete: (todo: Todo) => void;
   onEdit: (sprint: Sprint) => void;
+  onDeleteSprint: (sprint: Sprint) => void;
   onStart: (sprint: Sprint) => void;
 }
 
@@ -62,9 +68,16 @@ export default function SprintSection({
   onReorder,
   onDelete,
   onEdit,
+  onDeleteSprint,
   onStart,
 }: SprintSectionProps) {
   const [expanded, setExpanded] = useState(true);
+  const menuId = useId();
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const menuAction = (action: () => void) => () => {
+    setMenuAnchor(null);
+    action();
+  };
   const totalPoints = todos.reduce(
     (total, todo) => total + (todo.storyPoints ?? 0),
     0,
@@ -170,14 +183,6 @@ export default function SprintSection({
             pl: { xs: 4, md: 0 },
           }}
         >
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<EditOutlined />}
-            onClick={() => onEdit(sprint)}
-          >
-            Edit
-          </Button>
           <Tooltip
             title={
               activeSprintExists
@@ -189,16 +194,55 @@ export default function SprintSection({
           >
             <span>
               <Button
-                size= "small"
-                variant="contained"
-                startIcon={<PlayArrowOutlined />}
+                size="small"
                 onClick={() => onStart(sprint)}
                 disabled={activeSprintExists || todos.length === 0}
+                sx={{
+                  color: "primary.main",
+                  // The header is already tinted, so the stronger soft fill is needed here.
+                  bgcolor: "custom.primarySoftHover",
+                  fontWeight: 600,
+                  "&:hover": { bgcolor: "custom.primarySoftHover", boxShadow: (theme) => `inset 0 0 0 1px ${theme.palette.primary.main}` },
+                  "&.Mui-disabled": { bgcolor: "action.hover" },
+                }}
               >
                 Start sprint
               </Button>
             </span>
           </Tooltip>
+          <IconButton
+            size="small"
+            onClick={(event) => setMenuAnchor(event.currentTarget)}
+            aria-label={`Actions for ${sprint.name}`}
+            aria-haspopup="true"
+            aria-controls={menuAnchor ? menuId : undefined}
+            aria-expanded={menuAnchor ? "true" : undefined}
+            sx={{ width: 36, height: 36 }}
+          >
+            <MoreHoriz fontSize="small" />
+          </IconButton>
+          <Menu
+            id={menuId}
+            anchorEl={menuAnchor}
+            open={Boolean(menuAnchor)}
+            onClose={() => setMenuAnchor(null)}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+            slotProps={{ paper: { sx: { minWidth: 180 } } }}
+          >
+            <MenuItem onClick={menuAction(() => onEdit(sprint))}>
+              <ListItemIcon>
+                <EditOutlined fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>Edit sprint</ListItemText>
+            </MenuItem>
+            <MenuItem onClick={menuAction(() => onDeleteSprint(sprint))} sx={{ color: "error.main" }}>
+              <ListItemIcon sx={{ color: "inherit" }}>
+                <DeleteOutlineRounded fontSize="small" />
+              </ListItemIcon>
+              <ListItemText slotProps={{ primary: { color: "inherit" } }}>Delete sprint…</ListItemText>
+            </MenuItem>
+          </Menu>
         </Stack>
       </Stack>
 
