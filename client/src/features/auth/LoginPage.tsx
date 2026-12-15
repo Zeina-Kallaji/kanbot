@@ -10,18 +10,17 @@ import {
   Typography,
   TextField,
   Button,
-  Divider,
   Link,
   Alert,
   Stack,
 } from '@mui/material';
-import { PlayArrowRounded } from '@mui/icons-material';
 import { useAuth } from './AuthContext';
 import { login as apiLogin } from '../../api/auth';
 import { ApiError } from '../../api/client';
 import { FloatingThemeToggle } from '../../components/ThemeToggle';
 import { useThemeMode } from '../../theme/useThemeMode';
 import { DEMO_CREDENTIALS, DEMO_MODE } from '../../demo/config';
+import DemoInvite from '../../demo/DemoInvite';
 
 /**
  * Login Form Validation Schema
@@ -61,6 +60,7 @@ function safeRedirect(value: string | null): string {
 export default function LoginPage() {
   const [serverError, setServerError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isOpeningDemo, setIsOpeningDemo] = useState(false);
   const { mode } = useThemeMode();
   const { login: authLogin } = useAuth();
   const navigate = useNavigate();
@@ -69,16 +69,15 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
 
-  function tryDemo() {
-    setValue('email', DEMO_CREDENTIALS.email);
-    setValue('password', DEMO_CREDENTIALS.password);
-    void onSubmit({ ...DEMO_CREDENTIALS });
+  async function tryDemo() {
+    setIsOpeningDemo(true);
+    await onSubmit({ ...DEMO_CREDENTIALS });
+    setIsOpeningDemo(false);
   }
 
   async function onSubmit(data: LoginFormData) {
@@ -148,31 +147,6 @@ export default function LoginPage() {
             Log in to your account
           </Typography>
 
-          {DEMO_MODE && (
-            <Box sx={{ mb: 3 }}>
-              <Button
-                variant="contained"
-                size="large"
-                fullWidth
-                startIcon={<PlayArrowRounded />}
-                onClick={tryDemo}
-                disabled={isLoading}
-              >
-                Explore the live demo
-              </Button>
-              <Typography
-                variant="body2"
-                color="textSecondary"
-                sx={{ mt: 1, textAlign: 'center' }}
-              >
-                One click, no sign-up needed
-              </Typography>
-              <Divider sx={{ mt: 2.5, color: 'text.secondary', typography: 'body2' }}>
-                or log in with email
-              </Divider>
-            </Box>
-          )}
-
           {/* Server Error Message */}
           {serverError && (
             <Alert severity="error" sx={{ mb: 3 }}>
@@ -210,13 +184,13 @@ export default function LoginPage() {
               {/* Submit Button */}
               <Button
                 type="submit"
-                variant={DEMO_MODE ? 'outlined' : 'contained'}
+                variant="contained"
                 size="large"
                 fullWidth
                 disabled={isLoading}
                 sx={{ mt: 1 }}
               >
-                {isLoading ? 'Logging in...' : 'Log in'}
+                {isLoading && !isOpeningDemo ? 'Logging in...' : 'Log in'}
               </Button>
             </Stack>
           </form>
@@ -241,6 +215,10 @@ export default function LoginPage() {
             </Typography>
           </Box>
         </Paper>
+
+        {DEMO_MODE && (
+          <DemoInvite loading={isOpeningDemo} disabled={isLoading} onClick={() => void tryDemo()} />
+        )}
       </Container>
     </Box>
   );
