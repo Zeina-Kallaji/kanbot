@@ -102,9 +102,9 @@ describe('TodoDetailsDialog', () => {
     await user.type(screen.getByLabelText(/title/i), '!');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    const confirm = await screen.findByRole('dialog', { name: 'Discard changes?' });
+    const confirm = await screen.findByRole('alertdialog', { name: 'Leave without saving?' });
     expect(onClose).not.toHaveBeenCalled();
-    await user.click(within(confirm).getByRole('button', { name: 'Discard changes' }));
+    await user.click(within(confirm).getByRole('button', { name: 'Leave' }));
     expect(onClose).toHaveBeenCalled();
   });
 });

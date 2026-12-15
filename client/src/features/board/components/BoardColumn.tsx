@@ -3,14 +3,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import type { Todo, TodoStatus } from '../../../types/api';
-import { formatPoints } from '../../../lib/labels';
-
-const STATUS_DOT: Record<TodoStatus, string> = {
-  todo: 'text.disabled',
-  in_progress: 'primary.main',
-  in_review: 'warning.main',
-  done: 'success.main',
-};
+import { formatPoints, STATUS_COLORS } from '../../../lib/labels';
 
 interface BoardColumnProps {
   status: TodoStatus;
@@ -56,7 +49,7 @@ export default function BoardColumn({ status, label, todos, children }: BoardCol
       >
         <Box
           aria-hidden="true"
-          sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: STATUS_DOT[status], flexShrink: 0 }}
+          sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: STATUS_COLORS[status], flexShrink: 0 }}
         />
         <Typography id={headingId} component="h2" sx={{ fontWeight: 600, fontSize: '0.875rem' }}>
           {label}
@@ -79,7 +72,7 @@ export default function BoardColumn({ status, label, todos, children }: BoardCol
           {todos.length}
         </Typography>
         <Box sx={{ flex: 1 }} />
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+        <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500 }}>
           {formatPoints(points)}
         </Typography>
       </Stack>

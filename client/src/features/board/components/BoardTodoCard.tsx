@@ -6,7 +6,9 @@ import {
   ButtonBase,
   Card,
   CardContent,
+  Divider,
   IconButton,
+  ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
@@ -14,10 +16,11 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { EventOutlined, MoreHoriz } from '@mui/icons-material';
+import { ContentCopyOutlined, EventOutlined, MoreHoriz, OpenInNewOutlined } from '@mui/icons-material';
 import { format, isBefore, parseISO, startOfDay } from 'date-fns';
 import { PointsBadge, PriorityBadge, TypeBadge } from '../../../components/TodoLabels';
-import { BOARD_COLUMNS } from '../../../lib/labels';
+import { copyText } from '../../../lib/copyText';
+import { BOARD_COLUMNS, STATUS_COLORS } from '../../../lib/labels';
 import type { Todo, TodoStatus } from '../../../types/api';
 
 interface TodoCardContentProps {
@@ -160,6 +163,7 @@ export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTod
               open={Boolean(anchorEl)}
               onClose={closeMenu}
               onKeyDown={(event) => event.stopPropagation()}
+              slotProps={{ paper: { sx: { minWidth: 216 } } }}
             >
               <MenuItem
                 onClick={() => {
@@ -167,8 +171,20 @@ export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTod
                   onOpen();
                 }}
               >
+                <ListItemIcon><OpenInNewOutlined fontSize="small" /></ListItemIcon>
                 <ListItemText>Open details</ListItemText>
               </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  closeMenu();
+                  void copyText(todo.key, todo.key);
+                }}
+              >
+                <ListItemIcon><ContentCopyOutlined fontSize="small" /></ListItemIcon>
+                <ListItemText>Copy key</ListItemText>
+                <Typography variant="caption" color="textSecondary" sx={{ ml: 2 }}>{todo.key}</Typography>
+              </MenuItem>
+              <Divider />
               {BOARD_COLUMNS
                 .filter((column) => column.status !== todo.status)
                 .map((column) => (
@@ -179,6 +195,9 @@ export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTod
                       onMoveToStatus(column.status);
                     }}
                   >
+                    <ListItemIcon>
+                      <Box sx={{ width: 8, height: 8, mx: '6px', borderRadius: '50%', bgcolor: STATUS_COLORS[column.status] }} />
+                    </ListItemIcon>
                     <ListItemText>Move to {column.label}</ListItemText>
                   </MenuItem>
                 ))}

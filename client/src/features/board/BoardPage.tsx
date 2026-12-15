@@ -77,8 +77,9 @@ export default function BoardPage() {
   if (sprintsQuery.error) {
     return (
       <ErrorState
-        title="Failed to load sprint"
+        title="Couldn't load the sprint"
         message={sprintsQuery.error.message}
+        showProjectsLink
         onRetry={() => void sprintsQuery.refetch()}
       />
     );
@@ -90,7 +91,7 @@ export default function BoardPage() {
           <Typography variant="h5" sx={{ mb: 1, fontWeight: 700 }}>
             No active sprint
           </Typography>
-          <Typography color="text.secondary" sx={{ mb: 2 }}>
+          <Typography color="textSecondary" sx={{ mb: 2 }}>
             Plan and start a sprint from the backlog to use the board.
           </Typography>
           <Button
@@ -110,8 +111,9 @@ export default function BoardPage() {
   if (boardQuery.error) {
     return (
       <ErrorState
-        title="Failed to load sprint board"
+        title="Couldn't load the board"
         message={boardQuery.error.message}
+        showProjectsLink
         onRetry={() => void boardQuery.refetch()}
       />
     );
@@ -149,23 +151,33 @@ export default function BoardPage() {
     if (!summary.summary) summary.generate();
   }
 
-  async function moveTodo(todo: Todo, status: TodoStatus, position: number) {
-    if (!sprint) return;
+  /** Resolves to whether the server accepted the move. */
+  async function moveTodo(todo: Todo, status: TodoStatus, position: number): Promise<boolean> {
+    if (!sprint) return false;
     try {
       await moveTodoMutation.mutateAsync({
         projectId,
         todoId: todo.id,
         data: { sprintId: sprint.id, status, position },
       });
+      return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to move todo.');
+      // The card is already back in its old column.
+      toast.error(`Couldn't move ${todo.key}`, {
+        description: error instanceof Error ? error.message : undefined,
+        action: { label: 'Retry', onClick: () => void moveTodo(todo, status, position) },
+      });
+      return false;
     }
   }
 
-  function handleMoveToStatus(todo: Todo, status: TodoStatus) {
+  async function handleMoveToStatus(todo: Todo, status: TodoStatus) {
     const position = board[status].filter((item) => item.id !== todo.id).length;
-    void moveTodo(todo, status, position);
-    toast.success(`${todo.key} moved to ${TODO_STATUS_LABELS[status]}.`);
+    const previousPosition = board[todo.status].findIndex((item) => item.id === todo.id);
+    if (!(await moveTodo(todo, status, position))) return;
+    toast.success(`${todo.key} moved to ${TODO_STATUS_LABELS[status]}.`, {
+      action: { label: 'Undo', onClick: () => void moveTodo(todo, todo.status, Math.max(previousPosition, 0)) },
+    });
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -243,7 +255,7 @@ export default function BoardPage() {
                       key={todo.id}
                       todo={todo}
                       onOpen={() => todoDetails.open(todo)}
-                      onMoveToStatus={(target) => handleMoveToStatus(todo, target)}
+                      onMoveToStatus={(target) => void handleMoveToStatus(todo, target)}
                     />
                   ))}
                   {board[status].length === 0 && (
@@ -287,13 +299,14 @@ export default function BoardPage() {
         open={sprint.status === 'active' && completeDialogOpen}
         sprint={sprint}
         plannedSprints={plannedSprints}
+        unfinishedTodos={[...board.todo, ...board.in_progress, ...board.in_review]}
         isSaving={mutations.complete.isPending}
         onClose={() => setCompleteDialogOpen(false)}
         onSubmit={handleCompleteSprint}
       />
       <SprintSummaryDialog
         open={summaryDialogOpen}
-        sprintName={sprint.name}
+        sprint={sprint}
         summary={summary.summary}
         isPending={summary.isPending}
         error={summary.error}

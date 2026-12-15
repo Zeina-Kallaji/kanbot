@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Alert,
@@ -16,11 +16,12 @@ import {
 import { DeleteOutlineRounded } from '@mui/icons-material';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import ConfirmDialog from '../../../components/ConfirmDialog';
+import { TodoPreview, UnsavedTodoPreview } from '../../../components/ConfirmPreviews';
 import DialogHeader from '../../../components/DialogHeader';
 import { PriorityIcon, TypeBadge, TypeIcon } from '../../../components/TodoLabels';
 import { FormChipsField, FormSelect, FormTextField } from '../../../components/form/FormFields';
 import { applyServerErrors } from '../../../lib/forms';
-import { PRIORITY_LABELS, TODO_STATUS_LABELS, TYPE_LABELS } from '../../../lib/labels';
+import { PRIORITY_LABELS, STATUS_COLORS, TODO_STATUS_LABELS, TYPE_LABELS } from '../../../lib/labels';
 import {
   STORY_POINTS,
   TODO_PRIORITIES,
@@ -56,13 +57,6 @@ interface TodoDetailsDialogProps {
   isSaving?: boolean;
   isDeleting?: boolean;
 }
-
-const STATUS_COLORS = {
-  todo: 'text.disabled',
-  in_progress: 'primary.main',
-  in_review: 'warning.main',
-  done: 'success.main',
-} as const;
 
 const TYPE_OPTIONS = TODO_TYPES.map((type) => ({ value: type, label: TYPE_LABELS[type], icon: <TypeIcon type={type} /> }));
 const STATUS_OPTIONS = TODO_STATUSES.map((status) => ({
@@ -122,6 +116,7 @@ function TodoDetailsForm({
     defaultValues: todoToFormValues(todo),
   });
 
+  const currentTitle = useWatch({ control, name: 'title' });
   const busy = isSaving || isDeleting || isSubmitting;
 
   // A todo whose sprint is not in the list (e.g. completed) still shows its sprint.
@@ -259,7 +254,7 @@ function TodoDetailsForm({
                   Unsaved changes
                 </Typography>
               )}
-              <Button onClick={requestClose} disabled={busy}>
+              <Button variant="outlined" color="inherit" onClick={requestClose} disabled={busy}>
                 Cancel
               </Button>
               <Button type="submit" variant="contained" disabled={!isDirty} loading={isSaving || isSubmitting}>
@@ -272,9 +267,11 @@ function TodoDetailsForm({
 
       <ConfirmDialog
         open={confirm === 'discard'}
-        title="Discard changes?"
-        description="Your edits to this todo will be lost."
-        confirmText="Discard changes"
+        tone="leave"
+        title="Leave without saving?"
+        description="Your changes to this todo will be lost."
+        preview={<UnsavedTodoPreview todo={todo} title={currentTitle} />}
+        confirmText="Leave"
         cancelText="Keep editing"
         onClose={() => setConfirm(null)}
         onConfirm={() => {
@@ -284,8 +281,9 @@ function TodoDetailsForm({
       />
       <ConfirmDialog
         open={confirm === 'delete'}
-        title="Delete todo?"
-        description={`"${todo.title}" will be deleted. This cannot be undone.`}
+        title="Delete this todo?"
+        description="It will be gone for good. You can't undo this."
+        preview={<TodoPreview todo={todo} />}
         confirmText="Delete todo"
         loading={isDeleting}
         onClose={() => setConfirm(null)}

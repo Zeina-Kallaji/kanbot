@@ -8,6 +8,14 @@ export const TODO_STATUS_LABELS: Record<TodoStatus, string> = {
   done: 'Done',
 };
 
+/** Palette color of each status dot. */
+export const STATUS_COLORS: Record<TodoStatus, string> = {
+  todo: 'text.disabled',
+  in_progress: 'primary.main',
+  in_review: 'warning.main',
+  done: 'success.main',
+};
+
 /** Board columns, in workflow order. */
 export const BOARD_COLUMNS = TODO_STATUSES.map((status) => ({
   status,

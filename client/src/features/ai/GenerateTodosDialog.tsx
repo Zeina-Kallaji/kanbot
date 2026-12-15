@@ -4,23 +4,23 @@ import {
   Box,
   Button,
   Checkbox,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
-  FormControl,
-  InputLabel,
+  InputBase,
   MenuItem,
   Select,
+  Skeleton,
   Stack,
-  TextField,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { AddOutlined } from '@mui/icons-material';
+import { AddOutlined, ReplayOutlined } from '@mui/icons-material';
+import { AiIconTile, AiSparkleIcon } from '../../components/AiButton';
 import DialogHeader from '../../components/DialogHeader';
-import { AiSparkleIcon } from '../../components/AiButton';
+import { PointsBadge, PriorityBadge, TypeBadge } from '../../components/TodoLabels';
+import { formatPoints } from '../../lib/labels';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -57,7 +57,14 @@ interface DraftItem {
   draft: DraftTodo;
 }
 
-const paperFieldSx = { minWidth: 0, '& .MuiOutlinedInput-root': { backgroundColor: 'background.paper' } };
+/** A select that looks like the badge it shows. */
+const badgeSelectSx = {
+  borderRadius: 999,
+  '& .MuiSelect-select': { p: '4px !important', minHeight: '0 !important', display: 'flex' },
+  '& .MuiSelect-icon': { display: 'none' },
+  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
+  '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'custom.borderStrong' },
+} as const;
 
 interface GenerateTodosDialogProps {
   projectId: string;
@@ -85,15 +92,17 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
   const generate = useMutation({
     mutationFn: (values: GenerateForm) =>
       generateTodos(projectId, { prompt: values.prompt, count: Number(values.count) }),
-    onSuccess: (response) =>
-      setDrafts(response.todos.map((draft, id) => ({ id, selected: true, draft }))),
+    onSuccess: (response) => {
+      add.reset();
+      setDrafts(response.todos.map((draft, id) => ({ id, selected: true, draft })));
+    },
   });
 
   const add = useMutation({
     mutationFn: (items: DraftItem[]) =>
       createTodos(projectId, {
         todos: items.map(({ draft }) => ({
-          title: draft.title,
+          title: draft.title.trim(),
           description: draft.description,
           type: draft.type,
           priority: draft.priority,
@@ -125,38 +134,20 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
     );
   }
 
+  const selectedPoints = selected.reduce((total, { draft }) => total + (draft.storyPoints ?? 0), 0);
+  const hasDrafts = drafts.length > 0;
+
   return (
-    <Dialog
-      open={open}
-      onClose={pending ? undefined : onClose}
-      fullWidth
-      maxWidth="md"
-      fullScreen={fullScreen}
-      slotProps={{
-        paper: {
-          sx: {
-            display: 'flex',
-            flexDirection: 'column',
-            width: { xs: '100%', sm: 'calc(100vw - 48px)' },
-            maxWidth: { xs: '100%', sm: 820 },
-            height: { xs: '100dvh', sm: 'auto' },
-            maxHeight: { xs: '100dvh', sm: 'calc(100% - 48px)' },
-            m: { xs: 0, sm: 3 },
-            borderRadius: { xs: 0, sm: '14px' },
-            overflow: 'hidden',
-          },
-        },
-      }}
-    >
+    <Dialog open={open} onClose={pending ? undefined : onClose} fullWidth maxWidth="md" fullScreen={fullScreen}>
       <DialogHeader
-        leading={<Box sx={{ width: 32, height: 32, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: 'custom.primarySoft' }}><AiSparkleIcon fontSize="small" /></Box>}
+        leading={<AiIconTile />}
         title="Generate todos"
-        subtitle="Describe a feature and review the drafts before adding them."
+        subtitle="Describe a feature. Review and edit the drafts before they reach the backlog."
         onClose={onClose}
         disabled={pending}
       />
-      <DialogContent sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', px: 3, pt: 1, pb: 3 }}>
-        <Stack sx={{ width: '100%', maxWidth: 680, mx: 'auto', gap: '20px' }}>
+      <DialogContent>
+        <Stack spacing={2.5}>
           {error && (
             <Alert
               severity="error"
@@ -173,174 +164,221 @@ export default function GenerateTodosDialog({ projectId, open, onClose, onAdded 
               {error.message}
             </Alert>
           )}
-          <FormTextField
-            control={control}
-            name="prompt"
-            label="Describe a feature…"
-            multiline
-            minRows={2}
-            fullWidth
-            disabled={pending || drafts.length > 0}
-            slotProps={{ htmlInput: { maxLength: 2000 } }}
+          <Box
             sx={{
-              mt: '8px',
-              '& .MuiOutlinedInput-root': { backgroundColor: 'background.paper' },
-              '& .MuiOutlinedInput-notchedOutline legend': { height: '14px' },
+              display: 'grid',
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) 130px' },
+              gap: 2,
+              alignItems: 'start',
             }}
-          />
-          <FormTextField
-            control={control}
-            name="count"
-            label="Number of todos"
-            type="number"
-            slotProps={{ htmlInput: { min: 1, max: 10 } }}
-            disabled={pending || drafts.length > 0}
-            sx={{ width: 260, maxWidth: '100%', alignSelf: 'flex-start', ...paperFieldSx }}
-          />
+          >
+            <FormTextField
+              control={control}
+              name="prompt"
+              label="What should the team build?"
+              placeholder="e.g. A profile page where people can change their name and photo"
+              autoFocus
+              multiline
+              minRows={2}
+              maxRows={6}
+              fullWidth
+              disabled={pending}
+              slotProps={{ htmlInput: { maxLength: 2000 } }}
+            />
+            <FormTextField
+              control={control}
+              name="count"
+              label="How many"
+              type="number"
+              fullWidth
+              slotProps={{ htmlInput: { min: 1, max: 10 } }}
+              disabled={pending}
+            />
+          </Box>
+
           {generate.isPending && (
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }} role="status">
-              <CircularProgress size={20} />
-              <Typography>Generating draft todos…</Typography>
-            </Stack>
-          )}
-          {drafts.length > 0 && (
-            <Stack sx={{ gap: '20px' }}>
-              {drafts.map((item) => (
-                <Box
-                  key={item.id}
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '40px minmax(0, 1fr) 40px' },
-                    justifyContent: 'center',
-                    alignItems: 'start',
-                    p: { xs: '16px', sm: '20px' },
-                    backgroundColor: 'custom.todoCard',
-                    border: '1px solid',
-                    borderColor: 'custom.todoCardBorder',
-                    borderRadius: '14px',
-                    opacity: item.selected ? 1 : 0.6,
-                    transition: 'opacity 200ms ease, border-color 200ms ease',
-                    '&:hover': { borderColor: 'secondary.main' },
-                  }}
-                >
-                  <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
-                    <Checkbox
-                      checked={item.selected}
-                      onChange={(event) => updateDraft(item.id, { selected: event.target.checked })}
-                      slotProps={{ input: { 'aria-label': `Add ${item.draft.title}` } }}
-                      sx={{ p: 0.5 }}
-                    />
-                    <Typography sx={{ display: { xs: 'block', sm: 'none' } }}>Include</Typography>
-                  </Stack>
-                  <Stack sx={{ gap: '12px', gridColumn: { xs: '1', sm: '2' }, width: '100%', maxWidth: 560, minWidth: 0, justifySelf: 'center' }}>
-                    <TextField
-                      size="small"
-                      label="Title"
-                      value={item.draft.title}
-                      onChange={(event) => updateDraftFields(item.id, { title: event.target.value })}
-                      sx={paperFieldSx}
-                    />
-                    <Box
-                      sx={{
-                        display: 'grid',
-                        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
-                        gap: '12px',
-                        '@media (max-width:359px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
-                      }}
-                    >
-                      <FormControl size="small" fullWidth sx={paperFieldSx}>
-                        <InputLabel>Type</InputLabel>
-                        <Select
-                          label="Type"
-                          value={item.draft.type}
-                          onChange={(event) => updateDraftFields(item.id, { type: event.target.value as TodoType })}
-                        >
-                          {TODO_TYPES.map((type) => (
-                            <MenuItem key={type} value={type}>{type}</MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                      <FormControl size="small" fullWidth sx={paperFieldSx}>
-                        <InputLabel>Priority</InputLabel>
-                        <Select
-                          label="Priority"
-                          value={item.draft.priority}
-                          onChange={(event) => updateDraftFields(item.id, { priority: event.target.value as TodoPriority })}
-                        >
-                          {TODO_PRIORITIES.map((priority) => (
-                            <MenuItem key={priority} value={priority}>{priority}</MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                      <FormControl
-                        size="small"
-                        fullWidth
-                        sx={{ ...paperFieldSx, gridColumn: { xs: '1 / -1', sm: 'auto' }, '@media (max-width:359px)': { gridColumn: 'auto' } }}
-                      >
-                        <InputLabel>Points</InputLabel>
-                        <Select
-                          label="Points"
-                          value={item.draft.storyPoints ?? ''}
-                          onChange={(event) => {
-                            const value = String(event.target.value);
-                            updateDraftFields(item.id, {
-                              storyPoints: value === '' ? null : (Number(value) as StoryPoints),
-                            });
-                          }}
-                        >
-                          {STORY_POINTS.map((points) => (
-                            <MenuItem key={points || 'none'} value={points}>
-                              {points === '' ? 'None' : points}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                    </Box>
-                  </Stack>
-                </Box>
+            <Stack role="status" aria-label="Writing draft todos" spacing={1}>
+              {[0, 1, 2].map((row) => (
+                <Skeleton key={row} variant="rounded" height={68} />
               ))}
             </Stack>
           )}
-          <Typography variant="caption" color="text.secondary">
-            AI can make mistakes. Review before saving.
-          </Typography>
+
+          {hasDrafts && !generate.isPending && (
+            <Box>
+              <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 1, pl: '9px', pr: 0.5 }}>
+                <Checkbox
+                  size="small"
+                  checked={selected.length === drafts.length}
+                  indeterminate={selected.length > 0 && selected.length < drafts.length}
+                  onChange={(event) => {
+                    const { checked } = event.target;
+                    setDrafts((current) => current.map((item) => ({ ...item, selected: checked })));
+                  }}
+                  disabled={pending}
+                  slotProps={{ input: { 'aria-label': 'Select all drafts' } }}
+                  sx={{ p: 0.5 }}
+                />
+                <Typography sx={{ fontWeight: 600 }}>
+                  {drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}
+                </Typography>
+                <Typography variant="body2" color="textSecondary" role="status" sx={{ flex: 1 }}>
+                  {selected.length} selected · {formatPoints(selectedPoints)}
+                </Typography>
+                <Typography variant="caption" color="textSecondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
+                  Click a title or badge to change it
+                </Typography>
+              </Stack>
+              <Stack component="ul" sx={{ listStyle: 'none', m: 0, p: 0, border: '1px solid', borderColor: 'divider', borderRadius: '10px' }}>
+                {drafts.map((item, index) => (
+                  <Box
+                    key={item.id}
+                    component="li"
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', sm: 'auto minmax(0, 1fr) auto' },
+                      columnGap: 1,
+                      alignItems: 'start',
+                      p: 1,
+                      borderTop: index ? '1px solid' : 0,
+                      borderColor: 'divider',
+                    }}
+                  >
+                    <Checkbox
+                      size="small"
+                      checked={item.selected}
+                      onChange={(event) => updateDraft(item.id, { selected: event.target.checked })}
+                      disabled={pending}
+                      slotProps={{ input: { 'aria-label': `Add ${item.draft.title}` } }}
+                      sx={{ p: 0.5, mt: '3px' }}
+                    />
+                    <Box sx={{ minWidth: 0, opacity: item.selected ? 1 : 0.6 }}>
+                      <InputBase
+                        fullWidth
+                        multiline
+                        value={item.draft.title}
+                        onChange={(event) => updateDraftFields(item.id, { title: event.target.value.replace(/\n/g, ' ') })}
+                        disabled={pending}
+                        inputProps={{ 'aria-label': 'Draft title', maxLength: 200 }}
+                        sx={{
+                          px: 1,
+                          py: '5px',
+                          fontSize: '0.875rem',
+                          fontWeight: 600,
+                          lineHeight: 1.4,
+                          border: '1px solid transparent',
+                          borderRadius: '8px',
+                          '&:hover': { borderColor: 'custom.borderStrong' },
+                          '&.Mui-focused': {
+                            borderColor: 'primary.main',
+                            bgcolor: 'background.paper',
+                            boxShadow: (t) => `0 0 0 3px ${t.palette.custom.focusRing}`,
+                          },
+                        }}
+                      />
+                      {item.draft.description && (
+                        <Typography variant="body2" color="textSecondary" sx={{ px: 1, pb: 0.5, overflowWrap: 'anywhere' }}>
+                          {item.draft.description}
+                        </Typography>
+                      )}
+                    </Box>
+                    <Stack
+                      direction="row"
+                      sx={{ gridColumn: { xs: '2', sm: 'auto' }, alignItems: 'center', pl: { xs: 0.5, sm: 0 }, opacity: item.selected ? 1 : 0.6 }}
+                    >
+                      <Select
+                        value={item.draft.type}
+                        onChange={(event) => updateDraftFields(item.id, { type: event.target.value as TodoType })}
+                        renderValue={(type) => <TypeBadge type={type} />}
+                        disabled={pending}
+                        SelectDisplayProps={{ 'aria-label': `Type of ${item.draft.title}` }}
+                        sx={badgeSelectSx}
+                      >
+                        {TODO_TYPES.map((type) => (
+                          <MenuItem key={type} value={type}><TypeBadge type={type} /></MenuItem>
+                        ))}
+                      </Select>
+                      <Select
+                        value={item.draft.priority}
+                        onChange={(event) => updateDraftFields(item.id, { priority: event.target.value as TodoPriority })}
+                        renderValue={(priority) => <PriorityBadge priority={priority} />}
+                        disabled={pending}
+                        SelectDisplayProps={{ 'aria-label': `Priority of ${item.draft.title}` }}
+                        sx={badgeSelectSx}
+                      >
+                        {TODO_PRIORITIES.map((priority) => (
+                          <MenuItem key={priority} value={priority}><PriorityBadge priority={priority} /></MenuItem>
+                        ))}
+                      </Select>
+                      <Select
+                        displayEmpty
+                        value={item.draft.storyPoints ?? ''}
+                        onChange={(event) => {
+                          const value = String(event.target.value);
+                          updateDraftFields(item.id, { storyPoints: value === '' ? null : (Number(value) as StoryPoints) });
+                        }}
+                        renderValue={(points) => <PointsBadge points={points ? Number(points) : null} />}
+                        disabled={pending}
+                        SelectDisplayProps={{ 'aria-label': `Points of ${item.draft.title}` }}
+                        sx={badgeSelectSx}
+                      >
+                        {STORY_POINTS.map((points) => (
+                          <MenuItem key={points || 'none'} value={points}>
+                            {points === '' ? 'No points' : formatPoints(points)}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </Stack>
+                  </Box>
+                ))}
+              </Stack>
+            </Box>
+          )}
         </Stack>
       </DialogContent>
-      <DialogActions
-        sx={{
-          flexShrink: 0,
-          flexWrap: 'wrap',
-          gap: 1,
-          px: 3,
-          py: '14px',
-          pb: { xs: 'calc(14px + env(safe-area-inset-bottom))', sm: '14px' },
-          borderTop: 1,
-          borderColor: 'divider',
-          backgroundColor: 'background.paper',
-        }}
-      >
-        <Button onClick={onClose} disabled={pending}>Cancel</Button>
-        {drafts.length === 0 ? (
+      <DialogActions sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+        {hasDrafts && (
+          <Typography variant="caption" color="textSecondary" sx={{ flex: { xs: '1 0 100%', sm: 1 } }}>
+            AI can make mistakes. Drafts you don't select are discarded.
+          </Typography>
+        )}
+        <Button variant="outlined" color="inherit" onClick={onClose} disabled={pending}>
+          Cancel
+        </Button>
+        {hasDrafts && (
+          <Button
+            variant="outlined"
+            color="inherit"
+            startIcon={<ReplayOutlined />}
+            onClick={() => void runGenerate()}
+            disabled={prompt.trim().length < 3 || add.isPending}
+            loading={generate.isPending}
+            loadingPosition="start"
+          >
+            Generate again
+          </Button>
+        )}
+        {hasDrafts ? (
+          <Button
+            variant="contained"
+            onClick={() => add.mutate(selected)}
+            disabled={selected.length === 0 || generate.isPending || selected.some(({ draft }) => !draft.title.trim())}
+            loading={add.isPending}
+            loadingPosition="start"
+            startIcon={<AddOutlined />}
+          >
+            Add {selected.length} to backlog
+          </Button>
+        ) : (
           <Button
             variant="contained"
             onClick={() => void runGenerate()}
             disabled={prompt.trim().length < 3}
             loading={generate.isPending}
             loadingPosition="start"
-            startIcon={<AiSparkleIcon sx={{ '--ai-from': '#fff', '--ai-to': '#fff' }} />}
+            startIcon={<AiSparkleIcon sx={{ '--ai-from': 'currentColor', '--ai-to': 'currentColor' }} />}
           >
             Generate
-          </Button>
-        ) : (
-          <Button
-            variant="contained"
-            onClick={() => add.mutate(selected)}
-            disabled={selected.length === 0}
-            loading={add.isPending}
-            loadingPosition="start"
-            startIcon={<AddOutlined />}
-          >
-            Add {selected.length} to backlog
           </Button>
         )}
       </DialogActions>

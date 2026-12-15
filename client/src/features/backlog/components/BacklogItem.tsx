@@ -5,6 +5,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   Box,
   IconButton,
+  ListItemIcon,
+  ListItemText,
   Menu,
   MenuItem,
   Stack,
@@ -17,7 +19,11 @@ import {
   ArrowUpwardOutlined,
   ArrowDownwardOutlined,
   DragIndicator,
+  CheckRounded,
+  ChevronRightRounded,
+  ContentCopyOutlined,
   DeleteOutlineOutlined,
+  DriveFileMoveOutlined,
   OpenInNewOutlined,
 } from '@mui/icons-material';
 import { useSortable } from '@dnd-kit/sortable';
@@ -26,6 +32,8 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Todo } from '../../../types/api';
 import type { Sprint } from '../../../types/api';
 import { PointsBadge, PriorityBadge, TypeBadge } from '../../../components/TodoLabels';
+import { copyText } from '../../../lib/copyText';
+import { SPRINT_STATUS_LABELS } from '../../../lib/labels';
 
 interface BacklogItemProps {
   todo: Todo;
@@ -55,8 +63,13 @@ export default function BacklogItem({
   compact,
 }: BacklogItemProps) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [moveAnchorEl, setMoveAnchorEl] = useState<null | HTMLElement>(null);
   const menuId = useId();
   const open = Boolean(anchorEl);
+  const moveTargets = [
+    { id: null as string | null, name: 'Backlog', hint: '' },
+    ...sprints.map((sprint) => ({ id: sprint.id, name: sprint.name, hint: SPRINT_STATUS_LABELS[sprint.status] })),
+  ];
   const {
     attributes,
     listeners,
@@ -88,6 +101,7 @@ export default function BacklogItem({
   };
 
   const handleMenuClose = () => {
+    setMoveAnchorEl(null);
     setAnchorEl(null);
   };
 
@@ -218,7 +232,7 @@ export default function BacklogItem({
               </Box>
             ))}
             {todo.labels.length > 3 && (
-              <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+              <Typography variant="caption" color="textSecondary" sx={{ flexShrink: 0 }}>
                 +{todo.labels.length - 3}
               </Typography>
             )}
@@ -261,51 +275,89 @@ export default function BacklogItem({
             id={menuId}
             anchorEl={anchorEl}
             open={open}
-            onClose={handleMenuClose}
+            onClose={(event: React.SyntheticEvent) => {
+              event.stopPropagation();
+              handleMenuClose();
+            }}
+            onClick={(event) => event.stopPropagation()}
+            slotProps={{ paper: { sx: { minWidth: 228 } } }}
           >
             <MenuItem onClick={handleMenuAction(() => onClick(todo))}>
-              <OpenInNewOutlined sx={{ mr: 1, fontSize: '1.25rem' }} />
-              Open details
+              <ListItemIcon><OpenInNewOutlined fontSize="small" /></ListItemIcon>
+              <ListItemText>Open details</ListItemText>
+            </MenuItem>
+            <MenuItem
+              aria-haspopup="true"
+              aria-expanded={moveAnchorEl ? 'true' : undefined}
+              onClick={(event) => {
+                event.stopPropagation();
+                setMoveAnchorEl(event.currentTarget);
+              }}
+            >
+              <ListItemIcon><DriveFileMoveOutlined fontSize="small" /></ListItemIcon>
+              <ListItemText>Move to sprint</ListItemText>
+              <ChevronRightRounded fontSize="small" sx={{ ml: 2, color: 'text.secondary' }} />
+            </MenuItem>
+            <MenuItem onClick={handleMenuAction(() => void copyText(todo.key, todo.key))}>
+              <ListItemIcon><ContentCopyOutlined fontSize="small" /></ListItemIcon>
+              <ListItemText>Copy key</ListItemText>
+              <Typography variant="caption" color="textSecondary" sx={{ ml: 2 }}>{todo.key}</Typography>
             </MenuItem>
             <Divider />
             <MenuItem
               disabled={!canMoveUp}
               onClick={handleMenuAction(() => onReorder(todo, 0))}
             >
-              <ArrowUpwardOutlined sx={{ mr: 1, fontSize: '1.25rem' }} />
-              Move up
+              <ListItemIcon><ArrowUpwardOutlined fontSize="small" /></ListItemIcon>
+              <ListItemText>Move to top</ListItemText>
             </MenuItem>
             <MenuItem
               disabled={!canMoveDown}
               onClick={handleMenuAction(() => onReorder(todo, Number.MAX_SAFE_INTEGER))}
             >
-              <ArrowDownwardOutlined sx={{ mr: 1, fontSize: '1.25rem' }} />
-              Move down
-            </MenuItem>
-            <Divider />
-            {sprints.map((sprint) => (
-              <MenuItem
-                key={sprint.id}
-                disabled={todo.sprintId === sprint.id}
-                onClick={handleMenuAction(() => onMove(todo, sprint.id))}
-              >
-                Move to {sprint.name}
-              </MenuItem>
-            ))}
-            <MenuItem
-              disabled={todo.sprintId === null}
-              onClick={handleMenuAction(() => onMove(todo, null))}
-            >
-              Move to backlog
+              <ListItemIcon><ArrowDownwardOutlined fontSize="small" /></ListItemIcon>
+              <ListItemText>Move to bottom</ListItemText>
             </MenuItem>
             <Divider />
             <MenuItem
               onClick={handleMenuAction(() => onDelete(todo))}
               sx={{ color: 'error.main' }}
             >
-              <DeleteOutlineOutlined sx={{ mr: 1, fontSize: '1.25rem' }} />
-              Delete todo
+              <ListItemIcon sx={{ color: 'inherit' }}><DeleteOutlineOutlined fontSize="small" /></ListItemIcon>
+              <ListItemText slotProps={{ primary: { color: 'inherit' } }}>Delete todo…</ListItemText>
             </MenuItem>
+          </Menu>
+          <Menu
+            anchorEl={moveAnchorEl}
+            open={Boolean(moveAnchorEl)}
+            onClose={(event: React.SyntheticEvent) => {
+              event.stopPropagation();
+              setMoveAnchorEl(null);
+            }}
+            onClick={(event) => event.stopPropagation()}
+            anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+            slotProps={{ paper: { sx: { minWidth: 220 } }, list: { 'aria-label': `Move ${todo.key} to` } }}
+          >
+            {moveTargets.map((target) => {
+              const current = todo.sprintId === target.id;
+              return (
+                <MenuItem
+                  key={target.id ?? 'backlog'}
+                  role="menuitemradio"
+                  aria-checked={current}
+                  onClick={handleMenuAction(() => {
+                    if (!current) onMove(todo, target.id);
+                  })}
+                >
+                  <ListItemText slotProps={{ primary: { noWrap: true } }}>{target.name}</ListItemText>
+                  {target.hint && (
+                    <Typography variant="caption" color="textSecondary" sx={{ ml: 2 }}>{target.hint}</Typography>
+                  )}
+                  {current && <CheckRounded fontSize="small" sx={{ ml: 1.5, color: 'primary.main' }} />}
+                </MenuItem>
+              );
+            })}
           </Menu>
         </Box>
       </Box>

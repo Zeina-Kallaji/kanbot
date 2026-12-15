@@ -230,7 +230,7 @@ export default function RegisterPage() {
 
           {/* Login Link */}
           <Box sx={{ mt: 3, textAlign: 'center' }}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Already have an account?{' '}
               <Link
                 component={RouterLink}

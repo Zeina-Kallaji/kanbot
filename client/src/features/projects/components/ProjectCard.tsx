@@ -1,230 +1,235 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-
+import { useId, useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
-  Card,
-  CardContent,
-  Typography,
-  Button,
-  Chip,
   Box,
+  Card,
+  Divider,
   IconButton,
-  Menu,
-  MenuItem,
+  LinearProgress,
   ListItemIcon,
   ListItemText,
-  Divider,
-  useTheme,
-} from "@mui/material";
+  Menu,
+  MenuItem,
+  Stack,
+  Typography,
+} from '@mui/material';
+import {
+  CalendarTodayOutlined,
+  DeleteOutlineRounded,
+  EditOutlined,
+  MoreHoriz,
+  OpenInNewOutlined,
+} from '@mui/icons-material';
+import { format, parseISO } from 'date-fns';
+import ConfirmDialog from '../../../components/ConfirmDialog';
+import { ProjectPreview } from '../../../components/ConfirmPreviews';
+import ProjectTile from '../../../components/ProjectTile';
+import { useDeleteProject } from '../../../hooks/projects/useDeleteProject';
+import { useSprints } from '../../../hooks/sprints/useSprints';
+import { formatSprintRemaining } from '../../../lib/sprintFormat';
+import { toast } from '../../../lib/toast';
+import type { ProjectWithStats } from '../../../types/api';
+import { ProjectFormDialog } from './ProjectFormDialog';
 
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
-import FolderOpenIcon from "@mui/icons-material/FolderOpen";
-import SprintIcon from "@mui/icons-material/Flag";
-
-import type { ProjectWithStats } from "../../../types/api";
-
-import { ProjectFormDialog } from "./ProjectFormDialog";
-import ConfirmDialog from "../../../components/ConfirmDialog";
-
-import { useDeleteProject } from "../../../hooks/projects/useDeleteProject";
-
-interface ProjectCardProps {
-  project: ProjectWithStats;
+/** Active sprint name, time left and progress. */
+function ActiveSprint({ projectId, sprintId, name }: { projectId: string; sprintId: string; name: string }) {
+  const sprint = useSprints(projectId).data?.sprints.find((item) => item.id === sprintId);
+  const remaining = sprint ? formatSprintRemaining(sprint.endDate) : null;
+  const overdue = Boolean(remaining?.includes('overdue'));
+  const { donePoints = 0, totalPoints = 0, doneTodos = 0, totalTodos = 0 } = sprint?.stats ?? {};
+  const percent = totalPoints
+    ? Math.round((donePoints / totalPoints) * 100)
+    : totalTodos
+      ? Math.round((doneTodos / totalTodos) * 100)
+      : 0;
+  return (
+    <>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, minHeight: 22 }}>
+        <Typography noWrap sx={{ fontSize: '0.8125rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
+          {name}
+        </Typography>
+        {remaining && (
+          <Typography
+            sx={{
+              fontSize: '0.8125rem',
+              fontWeight: overdue ? 500 : 400,
+              color: overdue ? 'custom.overdue' : 'text.secondary',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {remaining}
+          </Typography>
+        )}
+      </Stack>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25, minHeight: 18 }}>
+        <LinearProgress
+          variant="determinate"
+          value={percent}
+          aria-label={`${name} progress`}
+          sx={{ flex: 1, height: 6 }}
+        />
+        <Typography variant="caption" color="textSecondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          {percent}%
+        </Typography>
+      </Stack>
+    </>
+  );
 }
 
-export default function ProjectCard({ project }: ProjectCardProps) {
+/** The whole card opens the project; the menu button sits above that link. */
+export default function ProjectCard({ project }: { project: ProjectWithStats }) {
   const navigate = useNavigate();
-  const theme = useTheme();
-
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const menuId = useId();
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-
   const deleteMutation = useDeleteProject();
+  const sprintCount = useSprints(project.id, deleteOpen).data?.sprints.length;
 
-  const handleDelete = async () => {
-    await deleteMutation.mutateAsync(project.id);
-    setDeleteOpen(false);
+  const { activeSprint, backlogCount } = project.stats;
+  const backlogPath = `/projects/${project.id}/backlog`;
+
+  const menuAction = (action: () => void) => () => {
+    setAnchorEl(null);
+    action();
   };
 
-  const handleCardClick = (e: React.MouseEvent) => {
-    // Don't navigate if clicking on menu button
-    if ((e.target as HTMLElement).closest("button")) {
-      return;
+  async function handleDelete() {
+    try {
+      await deleteMutation.mutateAsync(project.id);
+      setDeleteOpen(false);
+      toast.success(`${project.name} deleted.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to delete project.');
     }
-    navigate(`/projects/${project.id}/backlog`);
-  };
+  }
 
   return (
     <>
       <Card
+        component="article"
+        variant="outlined"
         sx={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          cursor: "pointer",
-          transition: "all 0.2s",
-          "&:hover": {
-            boxShadow: theme.palette.mode === "dark" ? "none" : 3,
-            borderColor:
-              theme.palette.mode === "dark"
-                ? "custom.borderStrong"
-                : theme.palette.divider,
-            transform: "translateY(-2px)",
-          },
+          position: 'relative',
+          p: 2.25,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1.5,
+          transition: 'border-color 0.15s, box-shadow 0.15s',
+          '&:hover': { borderColor: 'custom.borderStrong', boxShadow: '0 4px 12px -4px rgba(16,24,40,.12)' },
+          '&:has(a:focus-visible)': { outline: '2px solid', outlineColor: 'custom.focus', outlineOffset: 2 },
         }}
-        onClick={handleCardClick}
       >
-        <CardContent
-          sx={{ flexGrow: 1, display: "flex", flexDirection: "column" }}
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5 }}>
+          <ProjectTile projectKey={project.key} />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography component="h2" noWrap title={project.name} sx={{ fontSize: '0.9375rem', fontWeight: 600 }}>
+              <Box
+                component={RouterLink}
+                to={backlogPath}
+                sx={{
+                  color: 'inherit',
+                  textDecoration: 'none',
+                  outline: 'none',
+                  '&::after': { content: '""', position: 'absolute', inset: 0 },
+                }}
+              >
+                {project.name}
+              </Box>
+            </Typography>
+            <Typography variant="caption" color="textSecondary">
+              Created {format(parseISO(project.createdAt), 'MMM d, yyyy')}
+            </Typography>
+          </Box>
+          <IconButton
+            size="small"
+            aria-label={`Options for ${project.name}`}
+            aria-haspopup="true"
+            aria-controls={anchorEl ? menuId : undefined}
+            aria-expanded={anchorEl ? 'true' : undefined}
+            onClick={(event) => setAnchorEl(event.currentTarget)}
+            sx={{ zIndex: 1, alignSelf: 'flex-start', mr: -0.75, color: 'text.secondary' }}
+          >
+            <MoreHoriz fontSize="small" />
+          </IconButton>
+        </Stack>
+
+        <Typography
+          color="textSecondary"
+          sx={{
+            lineHeight: 1.5,
+            minHeight: '3em',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+            overflowWrap: 'anywhere',
+          }}
         >
-          {/* Header with Key and Menu */}
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              mb: 2,
-            }}
-          >
-            <Chip
-              label={project.key}
-              size="small"
-              sx={{
-                bgcolor: "custom.primaryFill",
-                color: "common.white",
-                fontWeight: 600,
-                fontSize: "0.75rem",
-              }}
-            />
+          {project.description || 'No description yet.'}
+        </Typography>
 
-            <IconButton
-              size="small"
-              aria-label={`Options for ${project.name}`}
-              onClick={(event) => {
-                event.stopPropagation();
-                setAnchorEl(event.currentTarget);
-              }}
-              sx={{ ml: 1, mt: -0.5 }}
-            >
-              <MoreVertIcon fontSize="small" />
-            </IconButton>
-          </Box>
+        <Divider />
 
-          {/* Project Name */}
-          <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
-            {project.name}
+        <Stack sx={{ gap: 0.75 }}>
+          {activeSprint ? (
+            <ActiveSprint projectId={project.id} sprintId={activeSprint.id} name={activeSprint.name} />
+          ) : (
+            <Stack direction="row" sx={{ alignItems: 'center', gap: 1, minHeight: 46, color: 'text.secondary' }}>
+              <CalendarTodayOutlined aria-hidden="true" sx={{ fontSize: 16 }} />
+              <Typography color="textSecondary" sx={{ fontSize: '0.8125rem' }}>No active sprint</Typography>
+            </Stack>
+          )}
+          <Typography variant="caption" color="textSecondary">
+            {backlogCount === 0
+              ? 'Backlog is empty'
+              : `${backlogCount} ${backlogCount === 1 ? 'todo' : 'todos'} in backlog`}
           </Typography>
-
-          {/* Description */}
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{
-              mb: 3,
-              flexGrow: 1,
-              display: "-webkit-box",
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: "vertical",
-              overflow: "hidden",
-            }}
-          >
-            {project.description || "No description provided."}
-          </Typography>
-
-          <Divider sx={{ mb: 2 }} />
-
-          {/* Stats */}
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mb: 3 }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FolderOpenIcon sx={{ fontSize: 16, color: "text.secondary" }} />
-              <Typography variant="body2" color="text.secondary">
-                {project.stats.backlogCount} backlog items
-              </Typography>
-            </Box>
-
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <SprintIcon sx={{ fontSize: 16, color: "text.secondary" }} />
-              <Typography variant="body2" color="text.secondary">
-                {project.stats.activeSprint
-                  ? `Sprint: ${project.stats.activeSprint.name}`
-                  : "No active sprint"}
-              </Typography>
-            </Box>
-          </Box>
-
-          {/* Open Button */}
-          <Button
-            fullWidth
-            variant="outlined"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/projects/${project.id}/backlog`);
-            }}
-            sx={{
-              borderRadius: 1.5,
-              textTransform: "none",
-              fontWeight: 500,
-            }}
-          >
-            Open Project
-          </Button>
-        </CardContent>
+        </Stack>
       </Card>
 
-      {/* Context Menu */}
       <Menu
+        id={menuId}
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={() => setAnchorEl(null)}
-        onClick={(e) => e.stopPropagation()}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { sx: { minWidth: 200 } } }}
       >
-        <MenuItem
-          onClick={(e) => {
-            e.stopPropagation();
-            setAnchorEl(null);
-            setEditOpen(true);
-          }}
-        >
+        <MenuItem onClick={menuAction(() => navigate(backlogPath))}>
           <ListItemIcon>
-            <EditOutlinedIcon fontSize="small" />
+            <OpenInNewOutlined fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Edit</ListItemText>
+          <ListItemText>Open backlog</ListItemText>
         </MenuItem>
-
-        <MenuItem
-          onClick={(e) => {
-            e.stopPropagation();
-            setAnchorEl(null);
-            setDeleteOpen(true);
-          }}
-          sx={{ color: "error.main" }}
-        >
+        <MenuItem onClick={menuAction(() => setEditOpen(true))}>
           <ListItemIcon>
-            <DeleteOutlinedIcon fontSize="small" sx={{ color: "error.main" }} />
+            <EditOutlined fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Delete</ListItemText>
+          <ListItemText>Edit project</ListItemText>
+        </MenuItem>
+        <Divider />
+        <MenuItem onClick={menuAction(() => setDeleteOpen(true))} sx={{ color: 'error.main' }}>
+          <ListItemIcon sx={{ color: 'inherit' }}>
+            <DeleteOutlineRounded fontSize="small" />
+          </ListItemIcon>
+          <ListItemText slotProps={{ primary: { color: 'inherit' } }}>Delete project…</ListItemText>
         </MenuItem>
       </Menu>
 
-      {/* Edit Dialog */}
-      <ProjectFormDialog
-        open={editOpen}
-        project={project}
-        onClose={() => setEditOpen(false)}
-      />
+      <ProjectFormDialog open={editOpen} project={project} onClose={() => setEditOpen(false)} />
 
-      {/* Delete Confirmation */}
       <ConfirmDialog
         open={deleteOpen}
-        title="Delete project?"
-        description={`Are you sure you want to delete "${project.name}"? All its todos and sprints will also be deleted. This action cannot be undone.`}
+        title="Delete this project?"
+        description="Everything in it is deleted too. You can't undo this."
+        preview={<ProjectPreview project={project} sprintCount={sprintCount} />}
+        confirmPhrase={project.key}
         confirmText="Delete project"
         loading={deleteMutation.isPending}
         onClose={() => setDeleteOpen(false)}
-        onConfirm={handleDelete}
+        onConfirm={() => void handleDelete()}
       />
     </>
   );

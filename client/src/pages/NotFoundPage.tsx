@@ -38,7 +38,7 @@ export default function NotFoundPage() {
             Page not found
           </Typography>
           
-          <Typography variant="body1" color="text.secondary">
+          <Typography variant="body1" color="textSecondary">
             The page you're looking for doesn't exist or has been moved.
           </Typography>
           

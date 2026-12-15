@@ -1,4 +1,6 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { toast } from '../../lib/toast';
 import { AssistantContext, type AssistantActions } from './AssistantContext';
 import { useAssistantChat } from './useAssistantChat';
 
@@ -26,6 +28,14 @@ export default function AssistantProvider({ projectId, children }: AssistantProv
   const [drawerMounted, setDrawerMounted] = useState(false);
   const [dialog, setDialog] = useState<AiDialog>(null);
   const chat = useAssistantChat(projectId);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const backlogPath = `/projects/${projectId}/backlog`;
+  // "View" is only useful away from the backlog.
+  const viewBacklog =
+    location.pathname === backlogPath
+      ? undefined
+      : { action: { label: 'View', onClick: () => navigate(backlogPath) } };
 
   const actions = useMemo<AssistantActions>(
     () => ({
@@ -33,8 +43,15 @@ export default function AssistantProvider({ projectId, children }: AssistantProv
         setDrawerMounted(true);
         setDrawerOpen(true);
       },
-      openGenerateTodos: () => setDialog('generate'),
-      openPlanSprint: () => setDialog('plan'),
+      // One thing at a time: the panel closes, its conversation is kept.
+      openGenerateTodos: () => {
+        setDrawerOpen(false);
+        setDialog('generate');
+      },
+      openPlanSprint: () => {
+        setDrawerOpen(false);
+        setDialog('plan');
+      },
     }),
     []
   );
@@ -61,9 +78,10 @@ export default function AssistantProvider({ projectId, children }: AssistantProv
               projectId={projectId}
               open
               onClose={() => setDialog(null)}
-              onAdded={(count) =>
-                chat.append({ role: 'assistant', content: `Added ${plural(count)} to the backlog.` })
-              }
+              onAdded={(count) => {
+                toast.success(`${plural(count)} added to the backlog.`, viewBacklog);
+                chat.append({ role: 'assistant', content: `Added ${plural(count)} to the backlog.` });
+              }}
             />
           )}
           {dialog === 'plan' && (
@@ -71,9 +89,10 @@ export default function AssistantProvider({ projectId, children }: AssistantProv
               projectId={projectId}
               open
               onClose={() => setDialog(null)}
-              onCreated={(name, count) =>
-                chat.append({ role: 'assistant', content: `Created ${name} with ${plural(count)}.` })
-              }
+              onCreated={(name, count) => {
+                toast.success(`${name} created with ${plural(count)}.`, viewBacklog);
+                chat.append({ role: 'assistant', content: `Created ${name} with ${plural(count)}.` });
+              }}
             />
           )}
         </Suspense>

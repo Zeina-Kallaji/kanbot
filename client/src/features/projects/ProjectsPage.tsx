@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Box, Container, Typography, Button, TextField, InputAdornment } from '@mui/material';
-import { Add, FolderCopy, FolderOpen, Search } from '@mui/icons-material';
+import { Box, Button, ButtonBase, Container, InputAdornment, TextField, Typography } from '@mui/material';
+import { Add, FolderCopy, FolderOpen, Search, SearchOffOutlined } from '@mui/icons-material';
 import EmptyState from '../../components/EmptyState';
 import { ProjectsSkeleton } from '../../components/Skeletons';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -26,14 +26,14 @@ export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   useDocumentTitle('Projects');
   
-  const { data, isLoading, error } = useProjects();
+  const { data, isLoading, error, refetch } = useProjects();
   
   const projects = data?.projects ?? [];
   const hasProjects = projects.length > 0;
 
   // Filter projects by search query
   const filteredProjects = projects.filter((project) => {
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
     return (
       project.name.toLowerCase().includes(query) ||
       project.key.toLowerCase().includes(query) ||
@@ -51,8 +51,9 @@ export default function ProjectsPage() {
       <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
         <Container maxWidth="lg" sx={{ py: 4 }}>
           <ErrorState
-            title="Failed to load projects"
+            title="Couldn't load your projects"
             message={error instanceof Error ? error.message : 'Something went wrong'}
+            onRetry={() => void refetch()}
           />
         </Container>
       </Box>
@@ -75,7 +76,7 @@ export default function ProjectsPage() {
               {hasProjects && !isLoading && (
                 <Typography
                   variant="body2"
-                  color="text.secondary"
+                  color="textSecondary"
                   sx={{ mt: 0.5, fontSize: '0.875rem' }}
                 >
                   {projects.length} {projects.length === 1 ? 'project' : 'projects'}
@@ -107,47 +108,93 @@ export default function ProjectsPage() {
         ) : (
           <>
             {/* Search Bar */}
-            <Box sx={{ mb: 4 }}>
+            <Box sx={{ mb: 2.5 }}>
               <TextField
                 fullWidth
-                placeholder="Search projects..."
+                size="small"
+                placeholder="Search projects"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 slotProps={{
+                  htmlInput: { 'aria-label': 'Search projects' },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        <Search />
+                        <Search fontSize="small" />
                       </InputAdornment>
                     ),
                   },
                 }}
-                sx={{ maxWidth: 500 }}
+                sx={{ maxWidth: 360 }}
               />
             </Box>
 
             {/* Projects Grid */}
             {filteredProjects.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 8 }}>
-                <Typography variant="h6" color="text.secondary">
-                  No projects match your search
-                </Typography>
-              </Box>
+              <EmptyState
+                icon={<SearchOffOutlined />}
+                title="No projects match"
+                description={`Nothing found for "${searchQuery.trim()}".`}
+                action={
+                  <Button variant="outlined" color="inherit" onClick={() => setSearchQuery('')}>
+                    Clear search
+                  </Button>
+                }
+              />
             ) : (
               <Box 
                 sx={{ 
                   display: 'grid',
                   gridTemplateColumns: {
                     xs: '1fr',
-                    sm: 'repeat(2, 1fr)',
-                    md: 'repeat(3, 1fr)',
+                    sm: 'repeat(2, minmax(0, 1fr))',
+                    lg: 'repeat(3, minmax(0, 1fr))',
                   },
-                  gap: 3,
+                  gap: 2,
                 }}
               >
                 {filteredProjects.map((project) => (
                   <ProjectCard key={project.id} project={project} />
                 ))}
+                {!searchQuery.trim() && (
+                  <ButtonBase
+                    onClick={handleCreateClick}
+                    sx={{
+                      minHeight: 160,
+                      p: 2.25,
+                      flexDirection: 'column',
+                      gap: 0.5,
+                      border: '1.5px dashed',
+                      borderColor: 'custom.borderStrong',
+                      borderRadius: '10px',
+                      color: 'text.secondary',
+                      transition: 'border-color 0.15s, background-color 0.15s',
+                      '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
+                    }}
+                  >
+                    <Box
+                      component="span"
+                      sx={{
+                        width: 40,
+                        height: 40,
+                        mb: 0.75,
+                        borderRadius: '50%',
+                        display: 'grid',
+                        placeItems: 'center',
+                        bgcolor: 'custom.sectionHeader',
+                        color: 'text.primary',
+                      }}
+                    >
+                      <Add fontSize="small" />
+                    </Box>
+                    <Typography component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                      New project
+                    </Typography>
+                    <Typography component="span" variant="body2">
+                      A backlog, sprints and a board
+                    </Typography>
+                  </ButtonBase>
+                )}
               </Box>
             )}
           </>

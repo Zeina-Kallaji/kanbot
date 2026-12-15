@@ -14,7 +14,7 @@ export default function SprintSummaryContent({
   emptyText = 'No AI summary generated for this sprint yet.',
 }: SprintSummaryContentProps) {
   if (!summary?.content) {
-    return <Typography color="text.secondary">{emptyText}</Typography>;
+    return <Typography color="textSecondary">{emptyText}</Typography>;
   }
 
   return (
@@ -22,10 +22,10 @@ export default function SprintSummaryContent({
       <Box sx={{ '& p': { my: 1 }, '& ul, & ol': { pl: 3, my: 1 }, '& h1, & h2, & h3': { mt: 2, mb: 1 } }}>
         <ReactMarkdown>{summary.content}</ReactMarkdown>
       </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1.5 }}>
         Generated {formatDateTime(summary.generatedAt)}
       </Typography>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
         AI can make mistakes. Review before sharing or acting on this summary.
       </Typography>
     </Box>

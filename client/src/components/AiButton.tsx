@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import {
+  Box,
   Button,
   ListItemIcon,
   ListItemText,
@@ -106,5 +107,16 @@ export function AiMenuButton({ actions, label = 'AI tools', size }: { actions: A
         ))}
       </Menu>
     </>
+  );
+}
+
+/** Sparkle on a soft square, shown before the title of AI dialogs. */
+export function AiIconTile() {
+  return (
+    <Box
+      sx={{ width: 36, height: 36, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: 'custom.primarySoft' }}
+    >
+      <AiSparkleIcon fontSize="small" />
+    </Box>
   );
 }

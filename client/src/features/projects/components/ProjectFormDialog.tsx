@@ -9,6 +9,8 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  Stack,
+  Typography,
 } from '@mui/material';
 import DialogHeader from '../../../components/DialogHeader';
 import type { ProjectWithStats } from '../../../types/api';
@@ -20,6 +22,7 @@ import {
   PROJECT_FORM_FIELDS,
   projectFormDefaults,
   projectFormSchema,
+  suggestProjectKey,
   toProjectRequest,
   type ProjectFormInput,
   type ProjectFormValues,
@@ -68,7 +71,11 @@ function ProjectForm({ project, onClose, createMutation, updateMutation }: Proje
     defaultValues: projectFormDefaults(project),
   });
   const description = useWatch({ control, name: 'description' }) ?? '';
+  const name = useWatch({ control, name: 'name' }) ?? '';
+  const key = useWatch({ control, name: 'key' }) ?? '';
   const isEditing = Boolean(project);
+  const suggestedKey = name.trim() ? suggestProjectKey(name) : 'KAN';
+  const exampleKey = key.trim().toUpperCase() || project?.key || suggestedKey;
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);
@@ -112,20 +119,44 @@ function ProjectForm({ project, onClose, createMutation, updateMutation }: Proje
             disabled={isSubmitting}
             slotProps={{ htmlInput: { maxLength: 80 } }}
           />
-          <FormTextField
-            control={control}
-            name="key"
-            label="Project key (optional)"
-            fullWidth
-            disabled={isSubmitting}
-            helperText={
-              isEditing
-                ? '2–6 letters. Existing todo keys keep their old prefix.'
-                : '2–6 letters, used in todo keys like KAN-12. Generated if empty.'
-            }
-            placeholder={isEditing ? project?.key : 'e.g. KAN'}
-            slotProps={{ htmlInput: { maxLength: 6, style: { textTransform: 'uppercase' } } }}
-          />
+          <Box>
+            <FormTextField
+              control={control}
+              name="key"
+              label="Project key (optional)"
+              fullWidth
+              disabled={isSubmitting}
+              helperText={
+                isEditing
+                  ? '2–6 letters. Existing todo keys keep their old prefix.'
+                  : '2–6 letters. Leave it empty to use the one made from the name.'
+              }
+              placeholder={project?.key ?? suggestedKey}
+              slotProps={{ htmlInput: { maxLength: 6, style: { textTransform: 'uppercase', fontWeight: 600 } } }}
+            />
+            <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mt: 1 }}>
+              <Typography variant="body2" color="textSecondary">
+                {isEditing ? 'New todos will look like' : 'Todos will look like'}
+              </Typography>
+              {(isEditing ? ['12'] : ['1', '2']).map((number) => (
+                <Box
+                  key={number}
+                  component="span"
+                  sx={{
+                    px: 1,
+                    borderRadius: 999,
+                    bgcolor: 'custom.primarySoft',
+                    color: 'primary.main',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    lineHeight: '22px',
+                  }}
+                >
+                  {exampleKey}-{number}
+                </Box>
+              ))}
+            </Stack>
+          </Box>
           <FormTextField
             control={control}
             name="description"
@@ -141,7 +172,7 @@ function ProjectForm({ project, onClose, createMutation, updateMutation }: Proje
         </Box>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={isSubmitting}>
+        <Button variant="outlined" color="inherit" onClick={onClose} disabled={isSubmitting}>
           Cancel
         </Button>
         <Button type="submit" variant="contained" loading={isSubmitting}>

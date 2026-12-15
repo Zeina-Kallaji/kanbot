@@ -38,7 +38,9 @@ interface UseBacklogDndOptions {
   sprints: Sprint[];
   /** Reordering is disabled while search or filters are active (BL-6). */
   disabled: boolean;
-  onError: (message: string) => void;
+  onError: (message: string, retry: () => void) => void;
+  /** After a menu move to another list succeeded; `undo` puts the todo back. */
+  onMoved: (todo: Todo, sprintId: string | null, undo: () => void) => void;
 }
 
 /**
@@ -52,6 +54,7 @@ export function useBacklogDnd({
   sprints,
   disabled,
   onError,
+  onMoved,
 }: UseBacklogDndOptions) {
   const moveTodoMutation = useMoveTodo();
   const [activeDragTodo, setActiveDragTodo] = useState<Todo | null>(null);
@@ -63,22 +66,33 @@ export function useBacklogDnd({
       : (sprintTodosById.get(sprintId) ?? []).filter((item) => item.status === status);
   }
 
-  async function move(todo: Todo, data: { sprintId: string | null; status?: TodoStatus; position: number }, fallback: string) {
+  /** Resolves to whether the server accepted the move. */
+  async function move(
+    todo: Todo,
+    data: { sprintId: string | null; status?: TodoStatus; position: number },
+    fallback: string
+  ): Promise<boolean> {
     try {
       await moveTodoMutation.mutateAsync({ projectId, todoId: todo.id, data });
+      return true;
     } catch (error) {
-      onError(error instanceof Error ? error.message : fallback);
+      onError(error instanceof Error ? error.message : fallback, () => void move(todo, data, fallback));
+      return false;
     }
   }
 
   /** Row menu: move to a sprint (end of its list) or back to the backlog. */
-  function moveToList(todo: Todo, targetSprintId: string | null) {
+  async function moveToList(todo: Todo, targetSprintId: string | null) {
     const targetSprint = sprints.find((sprint) => sprint.id === targetSprintId);
     const position =
       targetSprint?.status === 'active'
         ? targetSprint.stats.byStatus[todo.status]
         : listTodos(targetSprintId, todo.status).length;
-    void move(todo, { sprintId: targetSprintId, status: todo.status, position }, 'Failed to move todo.');
+    const moved = await move(todo, { sprintId: targetSprintId, status: todo.status, position }, 'Failed to move todo.');
+    if (!moved) return;
+    onMoved(todo, targetSprintId, () =>
+      void move(todo, { sprintId: todo.sprintId, status: todo.status, position: todo.order }, 'Failed to move todo.')
+    );
   }
 
   /** Row menu: move to top (0) or bottom (Number.MAX_SAFE_INTEGER) of its list. */

@@ -12,6 +12,7 @@ import type {
 } from '../../types/api';
 import { listTodos } from '../../api/todos';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import { SprintPreview, TodoPreview } from '../../components/ConfirmPreviews';
 import { BacklogSkeleton } from '../../components/Skeletons';
 import { PointsBadge, PriorityBadge, TypeBadge } from '../../components/TodoLabels';
 import { toast } from '../../lib/toast';
@@ -49,6 +50,13 @@ function usePlannedSprintTodos(projectId: string, sprints: Sprint[]) {
       enabled: Boolean(projectId),
     })),
   });
+}
+
+function sprintDeleteText(todoCount: number): string {
+  if (todoCount === 0) return "It has no todos, so nothing else changes.";
+  return todoCount === 1
+    ? 'Its todo is safe. It goes back to the backlog.'
+    : `Its ${todoCount} todos are safe. They go back to the backlog.`;
 }
 
 export default function BacklogPage() {
@@ -118,7 +126,11 @@ export default function BacklogPage() {
     sprintTodosById,
     sprints: allSprints,
     disabled: filtersActive,
-    onError: (message) => toast.error(message),
+    onError: (message, retry) => toast.error(message, { action: { label: 'Retry', onClick: retry } }),
+    onMoved: (todo, sprintId, undo) => {
+      const target = sprintId ? (allSprints.find((sprint) => sprint.id === sprintId)?.name ?? 'the sprint') : 'the backlog';
+      toast.success(`${todo.key} moved to ${target}.`, { action: { label: 'Undo', onClick: undo } });
+    },
   });
 
   if (!projectId) {
@@ -139,8 +151,9 @@ export default function BacklogPage() {
   if (loadError) {
     return (
       <ErrorState
-        title="Failed to load backlog"
+        title="Couldn't load the backlog"
         message={loadError.message}
+        showProjectsLink
         onRetry={() => {
           void allTodosQuery.refetch();
           void filteredTodosQuery.refetch();
@@ -200,6 +213,7 @@ export default function BacklogPage() {
     if (!sprintToDelete) return;
     try {
       await sprintMutations.remove.mutateAsync({ projectId, sprintId: sprintToDelete.id });
+      toast.success(`${sprintToDelete.name} deleted.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to delete sprint.');
     } finally {
@@ -258,7 +272,7 @@ export default function BacklogPage() {
               isDraggable={!filtersActive}
               sprints={sprintOptions}
               onTodoClick={todoDetails.open}
-              onMove={dnd.moveToList}
+              onMove={(todo, sprintId) => void dnd.moveToList(todo, sprintId)}
               onReorder={dnd.reorder}
               onDelete={setTodoToDelete}
               onEdit={(item) => setSprintDialog({ mode: 'edit', sprint: item })}
@@ -275,7 +289,7 @@ export default function BacklogPage() {
             isCreating={createTodoMutation.isPending}
             onCreate={handleCreateTodo}
             onTodoClick={todoDetails.open}
-            onMove={dnd.moveToList}
+            onMove={(todo, sprintId) => void dnd.moveToList(todo, sprintId)}
             onReorder={dnd.reorder}
             onDelete={setTodoToDelete}
             onGenerateTodos={assistantActions.openGenerateTodos}
@@ -296,7 +310,7 @@ export default function BacklogPage() {
                 }}
               >
                 <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, width: '100%', minWidth: 0 }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+                  <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500 }}>
                     {dnd.activeDragTodo.key}
                   </Typography>
                   <Typography noWrap sx={{ fontWeight: 500, flex: 1, minWidth: 0 }}>
@@ -317,14 +331,17 @@ export default function BacklogPage() {
           sprints={sprintOptions.map(({ id, name }) => ({ id, name }))}
         />
 
-        <ConfirmDialog
-          open={Boolean(todoToDelete)}
-          title="Delete todo?"
-          description={`Delete "${todoToDelete?.title ?? ''}"? This action cannot be undone.`}
-          confirmText="Delete todo"
-          onClose={() => setTodoToDelete(null)}
-          onConfirm={handleConfirmDeleteTodo}
-        />
+        {todoToDelete && (
+          <ConfirmDialog
+            open
+            title="Delete this todo?"
+            description="It will be gone for good. You can't undo this."
+            preview={<TodoPreview todo={todoToDelete} />}
+            confirmText="Delete todo"
+            onClose={() => setTodoToDelete(null)}
+            onConfirm={handleConfirmDeleteTodo}
+          />
+        )}
 
         {sprintDialog?.mode === 'create' && (
           <SprintDialog
@@ -360,15 +377,23 @@ export default function BacklogPage() {
           />
         )}
 
-        <ConfirmDialog
-          open={Boolean(sprintToDelete)}
-          title="Delete sprint?"
-          description={`Delete ${sprintToDelete?.name ?? ''}? Its todos will be moved back to the backlog.`}
-          confirmText="Delete sprint"
-          loading={sprintMutations.remove.isPending}
-          onClose={() => setSprintToDelete(null)}
-          onConfirm={() => void handleDeleteSprint()}
-        />
+        {sprintToDelete && (
+          <ConfirmDialog
+            open
+            title={`Delete ${sprintToDelete.name}?`}
+            description={sprintDeleteText(sprintTodosById.get(sprintToDelete.id)?.length ?? 0)}
+            preview={
+              <SprintPreview
+                name={sprintToDelete.name}
+                todoKeys={(sprintTodosById.get(sprintToDelete.id) ?? []).map((todo) => todo.key)}
+              />
+            }
+            confirmText="Delete sprint"
+            loading={sprintMutations.remove.isPending}
+            onClose={() => setSprintToDelete(null)}
+            onConfirm={() => void handleDeleteSprint()}
+          />
+        )}
       </Container>
     </Box>
   );

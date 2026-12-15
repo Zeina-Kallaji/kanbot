@@ -162,7 +162,7 @@ export default function LoginPage() {
               </Button>
               <Typography
                 variant="body2"
-                color="text.secondary"
+                color="textSecondary"
                 sx={{ mt: 1, textAlign: 'center' }}
               >
                 One click, no sign-up needed
@@ -223,7 +223,7 @@ export default function LoginPage() {
 
           {/* Register Link */}
           <Box sx={{ mt: 3, textAlign: 'center' }}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Don't have an account?{' '}
               <Link
                 component={RouterLink}

@@ -1,33 +1,35 @@
 import { toast as sonnerToast } from 'sonner';
 
 /**
- * Toast Utility
- * 
- * Centralized toast notification system.
- * Wraps the sonner library with our app's conventions.
+ * App notifications (wraps sonner). Successes hide by themselves; errors stay
+ * until the user closes them, so a failure is never missed.
  */
+interface ToastOptions {
+  /** A second, quieter line. */
+  description?: string;
+  /** One button inside the toast, e.g. Undo or Retry. */
+  action?: { label: string; onClick: () => void };
+}
 
 export const toast = {
-  success: (message: string) => {
-    sonnerToast.success(message);
+  success: (message: string, options?: ToastOptions) => {
+    sonnerToast.success(message, options);
   },
-  
-  error: (message: string) => {
-    sonnerToast.error(message);
+
+  error: (message: string, options?: ToastOptions) => {
+    sonnerToast.error(message, { duration: Infinity, ...options });
   },
-  
-  info: (message: string) => {
-    sonnerToast.info(message);
+
+  info: (message: string, options?: ToastOptions) => {
+    sonnerToast.info(message, options);
   },
-  
-  warning: (message: string) => {
-    sonnerToast.warning(message);
+
+  warning: (message: string, options?: ToastOptions) => {
+    sonnerToast.warning(message, { duration: 8000, ...options });
   },
-  
-  loading: (message: string) => {
-    return sonnerToast.loading(message);
-  },
-  
+
+  loading: (message: string) => sonnerToast.loading(message),
+
   dismiss: (toastId?: string | number) => {
     sonnerToast.dismiss(toastId);
   },

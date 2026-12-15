@@ -21,7 +21,7 @@ export default function LoadingSpinner({
     <Stack spacing={2} sx={{ alignItems: "center" }}>
       <CircularProgress size={size} />
       {message && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {message}
         </Typography>
       )}
