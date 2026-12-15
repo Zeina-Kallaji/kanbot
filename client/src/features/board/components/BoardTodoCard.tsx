@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -23,6 +23,7 @@ import { copyText } from '../../../lib/copyText';
 import { BOARD_COLUMNS, STATUS_COLORS } from '../../../lib/labels';
 import type { Todo, TodoStatus } from '../../../types/api';
 import { nextStatuses } from '../boardFlow';
+import { useGlide } from '../useGlide';
 
 interface TodoCardContentProps {
   todo: Todo;
@@ -102,9 +103,18 @@ interface BoardTodoCardProps {
   todo: Todo;
   onOpen: () => void;
   onMoveToStatus: (status: TodoStatus) => void;
+  /** Just moved here: a ring pulses once so the eye finds it. */
+  justLanded?: boolean;
+  reduceMotion?: boolean;
 }
 
-export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTodoCardProps) {
+export default function BoardTodoCard({
+  todo,
+  onOpen,
+  onMoveToStatus,
+  justLanded = false,
+  reduceMotion = false,
+}: BoardTodoCardProps) {
   const menuId = useId();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const {
@@ -117,15 +127,25 @@ export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTod
   } = useSortable({
     id: todo.id,
     data: { todo, status: todo.status },
+    // useGlide animates layout changes, including the ones outside a drag.
+    animateLayoutChanges: () => false,
   });
-
+  const nodeRef = useRef<HTMLElement | null>(null);
+  const setRefs = useCallback(
+    (node: HTMLElement | null) => {
+      nodeRef.current = node;
+      setNodeRef(node);
+    },
+    [setNodeRef]
+  );
+  useGlide(nodeRef, transform?.y ?? 0, reduceMotion || isDragging || justLanded);
   const targets = nextStatuses(todo.status);
 
   const closeMenu = () => setAnchorEl(null);
 
   return (
     <Card
-      ref={setNodeRef}
+      ref={setRefs}
       variant="outlined"
       {...attributes}
       {...listeners}
@@ -136,9 +156,23 @@ export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTod
         flexShrink: 0,
         cursor: isDragging ? 'grabbing' : 'grab',
         touchAction: 'manipulation',
-        opacity: isDragging ? 0.4 : 1,
+        opacity: isDragging ? 0.35 : 1,
+        borderStyle: isDragging ? 'dashed' : 'solid',
         transform: CSS.Transform.toString(transform),
         transition,
+        '@media (hover: hover)': {
+          '&:hover': { borderColor: 'custom.borderStrong', boxShadow: '0 4px 12px -4px rgba(16,24,40,.18)' },
+        },
+        '@keyframes board-card-landed': {
+          from: { boxShadow: '0 0 0 0 var(--landed-ring)' },
+          '35%': { boxShadow: '0 0 0 4px var(--landed-ring)' },
+          to: { boxShadow: '0 0 0 8px transparent' },
+        },
+        ...(justLanded && {
+          '--landed-ring': (theme) => theme.palette.custom.focusRing,
+          // Starts as the dropped card settles.
+          animation: 'board-card-landed 700ms ease-out 180ms',
+        }),
         '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
       }}
     >

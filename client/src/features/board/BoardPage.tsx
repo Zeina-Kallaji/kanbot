@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   DndContext,
   DragOverlay,
-  closestCorners,
   type Announcements,
   type DragEndEvent,
+  type DragMoveEvent,
 } from '@dnd-kit/core';
-import { Box, Button, Card, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, Container, Paper, Stack, Typography, useMediaQuery } from '@mui/material';
 import { ArrowBackOutlined } from '@mui/icons-material';
 import type { CompleteSprintRequest, Todo, TodoStatus } from '../../types/api';
 import { useSprints } from '../../hooks/sprints/useSprints';
@@ -24,13 +24,20 @@ import { BoardSkeleton } from '../../components/Skeletons';
 import ErrorState from '../../components/ErrorState';
 import TodoDetailsDialog from '../backlog/components/TodoDetailsDialog';
 import CompleteSprintDialog from './CompleteSprintDialog';
-import BoardColumn from './components/BoardColumn';
+import { DROPPING_CLASS, boardCollisionDetection, dropAnimation, getDropTarget } from './boardDnd';
+import { canMoveTo, nextStatuses, placeTodo, type Placement } from './boardFlow';
+import BoardColumn, { type ColumnDropState } from './components/BoardColumn';
 import BoardTodoCard, { TodoCardContent } from './components/BoardTodoCard';
 import SprintBoardHeader from './components/SprintBoardHeader';
 import SprintSummaryDialog from './components/SprintSummaryDialog';
 
 const todoKey = (data: unknown) =>
   (data as { todo?: Todo } | undefined)?.todo?.key ?? 'todo';
+const isBlockedMove = (active: unknown, over: unknown) => {
+  const from = (active as { todo?: Todo } | undefined)?.todo?.status;
+  const to = (over as { status?: TodoStatus } | undefined)?.status;
+  return Boolean(from && to && !canMoveTo(from, to));
+};
 const columnLabel = (data: unknown) => {
   const status = (data as { status?: TodoStatus } | undefined)?.status;
   return status ? TODO_STATUS_LABELS[status] : null;
@@ -39,12 +46,16 @@ const columnLabel = (data: unknown) => {
 /** Screen reader messages while dragging cards with the keyboard or pointer. */
 const announcements: Announcements = {
   onDragStart: ({ active }) => `Picked up ${todoKey(active.data.current)}.`,
-  onDragOver: ({ over }) => {
+  onDragOver: ({ active, over }) => {
     const label = columnLabel(over?.data.current);
+    if (isBlockedMove(active.data.current, over?.data.current)) {
+      return `Over ${label}. Can't drop here: todos move one column at a time.`;
+    }
     return label ? `Over ${label}.` : 'Not over a column.';
   },
   onDragEnd: ({ active, over }) => {
     const label = columnLabel(over?.data.current);
+    if (isBlockedMove(active.data.current, over?.data.current)) return 'Not moved. Todos move one column at a time.';
     return label ? `Dropped ${todoKey(active.data.current)} in ${label}.` : 'Dropped. No change.';
   },
   onDragCancel: () => 'Move cancelled.',
@@ -65,6 +76,13 @@ export default function BoardPage() {
   const summary = useSprintSummary(projectId, sprint);
   const sensors = useDndSensors();
   const [activeDragTodo, setActiveDragTodo] = useState<Todo | null>(null);
+  /** Slot under the dragged card, when it is over another column. */
+  const [dropSlot, setDropSlot] = useState<{ status: TodoStatus; position: number; height: number } | null>(null);
+  const [overStatus, setOverStatus] = useState<TodoStatus | null>(null);
+  /** A move being saved: shown at once, so the dropped card glides straight to its new place. */
+  const [pendingMove, setPendingMove] = useState<Placement | null>(null);
+  const [landedId, setLandedId] = useState<string | null>(null);
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
   const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
 
@@ -122,7 +140,9 @@ export default function BoardPage() {
     return <ErrorState message="Sprint board data is unavailable." />;
   }
 
-  const board = boardQuery.data.columns;
+  const board = pendingMove
+    ? placeTodo(boardQuery.data.columns, pendingMove)
+    : boardQuery.data.columns;
   const plannedSprints = sprints.filter((item) => item.status === 'planned');
   const todoSprints = sprints
     .filter((item) => item.status === 'planned' || item.status === 'active')
@@ -154,6 +174,9 @@ export default function BoardPage() {
   /** Resolves to whether the server accepted the move. */
   async function moveTodo(todo: Todo, status: TodoStatus, position: number): Promise<boolean> {
     if (!sprint) return false;
+    const placement: Placement = { todo, status, position };
+    setPendingMove(placement);
+    setLandedId(todo.id);
     try {
       await moveTodoMutation.mutateAsync({
         projectId,
@@ -168,6 +191,9 @@ export default function BoardPage() {
         action: { label: 'Retry', onClick: () => void moveTodo(todo, status, position) },
       });
       return false;
+    } finally {
+      // The cache has the result by now. Keep a newer move, if there is one.
+      setPendingMove((current) => (current === placement ? null : current));
     }
   }
 
@@ -180,30 +206,70 @@ export default function BoardPage() {
     });
   }
 
-  function handleDragEnd(event: DragEndEvent) {
+  function resetDrag() {
     setActiveDragTodo(null);
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const todo = active.data.current?.todo as Todo | undefined;
-    const targetStatus = over.data.current?.status as TodoStatus | undefined;
-    if (!todo || !targetStatus || !board[targetStatus]) return;
-
-    const targetColumn = board[targetStatus].filter((item) => item.id !== todo.id);
-    const overIndex = over.data.current?.isColumn
-      ? -1
-      : targetColumn.findIndex((item) => item.id === over.id);
-    let position = overIndex < 0 ? targetColumn.length : overIndex;
-
-    if (targetStatus === todo.status) {
-      const oldIndex = board[targetStatus].findIndex((item) => item.id === todo.id);
-      const newIndex = board[targetStatus].findIndex((item) => item.id === over.id);
-      if (newIndex < 0 || newIndex === oldIndex) return;
-      position = newIndex;
-    }
-
-    void moveTodo(todo, targetStatus, position);
+    setDropSlot(null);
+    setOverStatus(null);
   }
+
+  function handleDragMove(event: DragMoveEvent) {
+    const target = getDropTarget(board, event);
+    setOverStatus(target?.status ?? null);
+    if (!target?.allowed || target.status === target.todo.status) {
+      setDropSlot(null);
+      return;
+    }
+    const { status, position } = target;
+    const height = event.active.rect.current.initial?.height ?? 120;
+    // Same slot, same state: no render on every pixel.
+    setDropSlot((slot) =>
+      slot?.status === status && slot.position === position ? slot : { status, position, height }
+    );
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    resetDrag();
+    const target = getDropTarget(board, event);
+    if (!target) return;
+    const { todo, status, position, allowed } = target;
+
+    if (!allowed) {
+      const options = nextStatuses(todo.status).map((next) => TODO_STATUS_LABELS[next]).join(' or ');
+      toast.info('Todos move one column at a time.', {
+        description: `${todo.key} can go to ${options} next.`,
+      });
+      return;
+    }
+    if (status === todo.status && board[status][position]?.id === todo.id) return;
+
+    void moveTodo(todo, status, position);
+  }
+
+  function columnDropState(status: TodoStatus): ColumnDropState {
+    if (!activeDragTodo) return 'idle';
+    if (!canMoveTo(activeDragTodo.status, status)) return 'blocked';
+    return overStatus === status ? 'over' : 'available';
+  }
+
+  const overBlocked = Boolean(
+    activeDragTodo && overStatus && !canMoveTo(activeDragTodo.status, overStatus)
+  );
+
+  const slot = dropSlot && (
+    <Box
+      aria-hidden="true"
+      data-testid="drop-slot"
+      sx={{
+        height: dropSlot.height,
+        flexShrink: 0,
+        border: '2px dashed',
+        borderColor: 'primary.main',
+        borderRadius: 1.5,
+        '@keyframes board-slot-in': { from: { opacity: 0, transform: 'scale(.96)' } },
+        animation: 'board-slot-in 180ms ease-out',
+      }}
+    />
+  );
 
   return (
     <Container maxWidth="xl" sx={{ py: { xs: 2, sm: 3, md: 4 }, minWidth: 0 }}>
@@ -218,12 +284,15 @@ export default function BoardPage() {
 
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={boardCollisionDetection}
           onDragStart={(event) => {
             const todo = event.active.data.current?.todo;
+            setLandedId(null);
             setActiveDragTodo(todo && typeof todo === 'object' ? (todo as Todo) : null);
           }}
-          onDragCancel={() => setActiveDragTodo(null)}
+          onDragMove={handleDragMove}
+          onDragOver={handleDragMove}
+          onDragCancel={resetDrag}
           onDragEnd={handleDragEnd}
           accessibility={{ announcements }}
         >
@@ -248,17 +317,22 @@ export default function BoardPage() {
             }}
           >
             {BOARD_COLUMNS.map(({ status, label }) => (
-              <BoardColumn key={status} status={status} label={label} todos={board[status]}>
+              <BoardColumn key={status} status={status} label={label} todos={board[status]} dropState={columnDropState(status)}>
                 <Stack spacing={1.25} sx={{ minHeight: 120 }}>
-                  {board[status].map((todo) => (
-                    <BoardTodoCard
-                      key={todo.id}
-                      todo={todo}
-                      onOpen={() => todoDetails.open(todo)}
-                      onMoveToStatus={(target) => void handleMoveToStatus(todo, target)}
-                    />
+                  {board[status].map((todo, index) => (
+                    <Fragment key={todo.id}>
+                      {dropSlot?.status === status && dropSlot.position === index && slot}
+                      <BoardTodoCard
+                        todo={todo}
+                        justLanded={landedId === todo.id}
+                        reduceMotion={reduceMotion}
+                        onOpen={() => todoDetails.open(todo)}
+                        onMoveToStatus={(target) => void handleMoveToStatus(todo, target)}
+                      />
+                    </Fragment>
                   ))}
-                  {board[status].length === 0 && (
+                  {dropSlot?.status === status && dropSlot.position >= board[status].length && slot}
+                  {board[status].length === 0 && dropSlot?.status !== status && (
                     <Box
                       sx={{
                         border: '1px dashed',
@@ -276,19 +350,28 @@ export default function BoardPage() {
               </BoardColumn>
             ))}
           </Box>
-          <DragOverlay>
+          <DragOverlay dropAnimation={reduceMotion ? null : dropAnimation}>
             {activeDragTodo ? (
-              <Card
-                variant="outlined"
-                sx={{
-                  cursor: 'grabbing',
-                  boxShadow: '0 16px 32px -8px rgba(16,24,40,.3)',
-                  transform: 'rotate(2deg)',
-                  '@media (prefers-reduced-motion: reduce)': { transform: 'none' },
-                }}
-              >
-                <TodoCardContent todo={activeDragTodo} />
-              </Card>
+              // Plain wrapper: dnd-kit measures it, and a tilted card would land off target.
+              <Box>
+                <Card
+                  variant="outlined"
+                  sx={{
+                    cursor: overBlocked ? 'not-allowed' : 'grabbing',
+                    boxShadow: '0 16px 32px -8px rgba(16,24,40,.3)',
+                    // Lifts off the board, and straightens up again while it lands.
+                    transform: overBlocked ? 'scale(.98)' : 'rotate(2deg) scale(1.03)',
+                    opacity: overBlocked ? 0.75 : 1,
+                    transition: 'transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease',
+                    '@keyframes board-card-lift': { from: { transform: 'none', boxShadow: 'none' } },
+                    animation: 'board-card-lift 180ms ease-out',
+                    [`.${DROPPING_CLASS} &`]: { transform: 'none', boxShadow: 'none', opacity: 1 },
+                    '@media (prefers-reduced-motion: reduce)': { transform: 'none' },
+                  }}
+                >
+                  <TodoCardContent todo={activeDragTodo} />
+                </Card>
+              </Box>
             ) : null}
           </DragOverlay>
         </DndContext>

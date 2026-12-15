@@ -2,13 +2,18 @@ import type { ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Box, Paper, Stack, Typography } from '@mui/material';
+import { BlockOutlined } from '@mui/icons-material';
 import type { Todo, TodoStatus } from '../../../types/api';
 import { formatPoints, STATUS_COLORS } from '../../../lib/labels';
+
+/** How a column reacts to the card being dragged. */
+export type ColumnDropState = 'idle' | 'available' | 'over' | 'blocked';
 
 interface BoardColumnProps {
   status: TodoStatus;
   label: string;
   todos: Todo[];
+  dropState?: ColumnDropState;
   children: ReactNode;
 }
 
@@ -16,12 +21,14 @@ interface BoardColumnProps {
  * One board column. The header stays put while the cards scroll inside the
  * column, so a long column never stretches the others.
  */
-export default function BoardColumn({ status, label, todos, children }: BoardColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({
+export default function BoardColumn({ status, label, todos, dropState = 'idle', children }: BoardColumnProps) {
+  const { setNodeRef } = useDroppable({
     id: `column:${status}`,
     data: { status, isColumn: true },
   });
   const points = todos.reduce((total, todo) => total + (todo.storyPoints ?? 0), 0);
+  const isOver = dropState === 'over';
+  const isBlocked = dropState === 'blocked';
   const headingId = `board-column-${status}`;
 
   return (
@@ -39,8 +46,10 @@ export default function BoardColumn({ status, label, todos, children }: BoardCol
         scrollSnapAlign: 'start',
         overflow: 'hidden',
         bgcolor: isOver ? 'custom.primarySoft' : 'custom.surfaceSecondary',
-        borderColor: isOver ? 'primary.main' : 'divider',
-        transition: 'background-color 120ms ease, border-color 120ms ease',
+        borderColor: isOver ? 'primary.main' : dropState === 'available' ? 'custom.borderStrong' : 'divider',
+        boxShadow: (theme) => (isOver ? `0 0 0 3px ${theme.palette.custom.focusRing}` : 'none'),
+        opacity: isBlocked ? 0.5 : 1,
+        transition: 'background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease',
       }}
     >
       <Stack
@@ -75,8 +84,10 @@ export default function BoardColumn({ status, label, todos, children }: BoardCol
         <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500 }}>
           {formatPoints(points)}
         </Typography>
+        {isBlocked && <BlockOutlined aria-hidden="true" sx={{ fontSize: 16, color: 'text.secondary' }} />}
       </Stack>
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 1.5 }}>
+      {/* Positioned, so card offsets (useGlide) are measured from here. */}
+      <Box sx={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', p: 1.5 }}>
         <SortableContext id={status} items={todos.map((todo) => todo.id)} strategy={verticalListSortingStrategy}>
           {children}
         </SortableContext>
