@@ -53,9 +53,9 @@ An inline initialization script in `index.html` sets the initial document theme 
 
 ### Palette, labels, and typography
 
-Kanbot's brand uses a deep blue as its primary accent, with neutral surfaces and restrained borders. Dark mode uses blue-slate backgrounds and lighter text and controls rather than simply inverting the light palette.
+Kanbot's brand uses a deep blue as its primary accent, with neutral surfaces and restrained borders. Dark mode uses neutral graphite surfaces (page, then panels and columns, then cards and dialogs) and keeps blue for actions, selection, and links. Filled controls use the `primaryFill` and `errorFill` tokens with white text, because `primary.main` is a light text color in dark mode.
 
-Todo type and priority colors are centralized in the theme and consumed by the shared `TodoLabels` component. Task, Story, and Bug have distinct type colors; Urgent, High, Medium, and Low use distinct priority colors. Light mode retains its pastel labels, including the softer coral for Urgent. Dark mode uses separate muted backgrounds with readable text, borders, and icons. Destructive actions use the separate MUI error palette.
+Todo type and priority colors are centralized in the theme and consumed by the shared `TodoLabels` component. Task, Story, and Bug have distinct type colors; Urgent, High, Medium, and Low use distinct priority colors. Light mode retains its pastel labels, including the softer coral for Urgent. Dark mode gives every label the same quiet gray background and lets the text and icon carry the color. Destructive actions use the separate MUI error palette.
 
 Inter is the preferred font, with system font fallbacks. The theme sets a consistent heading and body type scale, a six-pixel MUI spacing unit, and shared shape and component defaults. Reusable components such as dialogs, loading/error states, page headers, and labels keep common interface patterns consistent while allowing feature-specific content.
 
@@ -67,7 +67,7 @@ The app includes semantic controls and labels, keyboard-focus styling, accessibl
 
 ### Light and dark mode
 
-The theme toggle is available in authenticated page headers and mobile navigation, and on the login, registration, and not-found screens. It exposes an accessible label and pressed state, has reduced-motion handling, and updates the active MUI theme without a page reload. The preference is persisted under `kanbot_theme_mode`; when no preference has been set, the client follows the operating system's light/dark setting.
+The theme toggle is a sun/moon switch. It sits beside the logo in the sidebar on larger screens, in the top bar on mobile, and in the corner of the login, registration, and not-found screens. It exposes an accessible label and switch state, has reduced-motion handling, and updates the active MUI theme without a page reload. The preference is persisted under `kanbot_theme_mode`; when no preference has been set, the client follows the operating system's light/dark setting.
 
 ## Main Features and Implementation Status
 
