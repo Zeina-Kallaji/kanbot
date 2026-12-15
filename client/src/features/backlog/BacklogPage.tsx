@@ -2,7 +2,8 @@ import { useDeferredValue, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { useQueries } from '@tanstack/react-query';
-import { Alert, Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Container, IconButton, Paper, useMediaQuery } from '@mui/material';
+import { MoreHoriz } from '@mui/icons-material';
 import type {
   CreateSprintRequest,
   Sprint,
@@ -14,7 +15,7 @@ import { listTodos } from '../../api/todos';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { SprintPreview, TodoPreview } from '../../components/ConfirmPreviews';
 import { BacklogSkeleton } from '../../components/Skeletons';
-import { PointsBadge, PriorityBadge, TypeBadge } from '../../components/TodoLabels';
+import { DROPPING_CLASS, dropAnimation } from '../../lib/dragMotion';
 import { toast } from '../../lib/toast';
 import { TODO_PRIORITIES, TODO_TYPES } from '../../types/api';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -29,6 +30,7 @@ import { useTodos } from '../../hooks/todos/useTodos';
 import { useDndSensors } from '../../hooks/useDndSensors';
 import { nextSprintName } from '../../lib/sprintFormat';
 import { useAssistantActions } from '../ai/AssistantContext';
+import { BacklogRowContent } from './components/BacklogItem';
 import BacklogHeader from './components/BacklogHeader';
 import BacklogSection from './components/BacklogSection';
 import BacklogToolbar from './components/BacklogToolbar';
@@ -120,12 +122,14 @@ export default function BacklogPage() {
   const sprintMutations = useSprintMutations();
   const todoDetails = useTodoDetails(projectId);
   const sensors = useDndSensors();
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const dnd = useBacklogDnd({
     projectId,
     backlogTodos: allTodos,
     sprintTodosById,
     sprints: allSprints,
     disabled: filtersActive,
+    reduceMotion,
     onError: (message, retry) => toast.error(message, { action: { label: 'Retry', onClick: retry } }),
     onMoved: (todo, sprintId, undo) => {
       const target = sprintId ? (allSprints.find((sprint) => sprint.id === sprintId)?.name ?? 'the sprint') : 'the backlog';
@@ -164,7 +168,8 @@ export default function BacklogPage() {
     );
   }
 
-  const totalPoints = sumPoints(allTodos);
+  const backlogTodos = dnd.lists.get('backlog') ?? [];
+  const totalPoints = sumPoints(backlogTodos);
 
   async function handleCreateTodo(title: string) {
     try {
@@ -224,7 +229,7 @@ export default function BacklogPage() {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <BacklogHeader
-        totalTasks={allTodos.length}
+        totalTasks={backlogTodos.length}
         totalPoints={totalPoints}
         onAskAI={assistantActions.openAssistant}
       />
@@ -267,7 +272,7 @@ export default function BacklogPage() {
             <SprintSection
               key={sprint.id}
               sprint={sprint}
-              todos={sprintTodosById.get(sprint.id) ?? []}
+              todos={dnd.lists.get(sprint.id) ?? []}
               activeSprintExists={allSprints.some((item) => item.status === 'active')}
               isDraggable={!filtersActive}
               sprints={sprintOptions}
@@ -278,12 +283,15 @@ export default function BacklogPage() {
               onEdit={(item) => setSprintDialog({ mode: 'edit', sprint: item })}
               onDeleteSprint={setSprintToDelete}
               onStart={(item) => setSprintDialog({ mode: 'start', sprint: item })}
+              drag={dnd.sectionDrag(sprint.id)}
+              landedId={dnd.landedId}
+              reduceMotion={reduceMotion}
             />
           ))}
 
           <BacklogSection
-            allTodos={allTodos}
-            visibleTodos={visibleTodos}
+            allTodos={backlogTodos}
+            visibleTodos={filtersActive ? visibleTodos : backlogTodos}
             totalPoints={totalPoints}
             isDraggable={!filtersActive}
             sprints={sprintOptions}
@@ -294,34 +302,47 @@ export default function BacklogPage() {
             onReorder={dnd.reorder}
             onDelete={setTodoToDelete}
             onGenerateTodos={assistantActions.openGenerateTodos}
+            drag={dnd.sectionDrag('backlog')}
+            landedId={dnd.landedId}
+            reduceMotion={reduceMotion}
           />
 
-          <DragOverlay>
+          <DragOverlay dropAnimation={reduceMotion ? null : dropAnimation}>
             {dnd.activeDragTodo ? (
-              <Paper
-                variant="outlined"
-                sx={{
-                  px: 2,
-                  height: 48,
-                  display: 'flex',
-                  alignItems: 'center',
-                  cursor: 'grabbing',
-                  bgcolor: 'background.paper',
-                  boxShadow: '0 16px 32px -8px rgba(16,24,40,.3)',
-                }}
-              >
-                <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, width: '100%', minWidth: 0 }}>
-                  <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500 }}>
-                    {dnd.activeDragTodo.key}
-                  </Typography>
-                  <Typography noWrap sx={{ fontWeight: 500, flex: 1, minWidth: 0 }}>
-                    {dnd.activeDragTodo.title}
-                  </Typography>
-                  <TypeBadge type={dnd.activeDragTodo.type} />
-                  <PriorityBadge priority={dnd.activeDragTodo.priority} />
-                  <PointsBadge points={dnd.activeDragTodo.storyPoints} />
-                </Stack>
-              </Paper>
+              // Plain wrapper: dnd-kit measures it, and a tilted row would land off target.
+              <Box sx={{ height: '100%' }}>
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    px: { xs: 1.5, sm: 2 },
+                    cursor: 'grabbing',
+                    boxShadow: '0 16px 32px -8px rgba(16,24,40,.3)',
+                    // Lifts off the list, and straightens up again while it lands.
+                    // Rows are wide, so a small tilt is enough.
+                    transform: 'rotate(.5deg) scale(1.01)',
+                    transition: 'transform 180ms ease, box-shadow 180ms ease',
+                    '@keyframes backlog-row-lift': { from: { transform: 'none', boxShadow: 'none' } },
+                    animation: 'backlog-row-lift 180ms ease-out',
+                    [`.${DROPPING_CLASS} &`]: { transform: 'none', boxShadow: 'none' },
+                    '@media (prefers-reduced-motion: reduce)': { transform: 'none', animation: 'none' },
+                  }}
+                >
+                  <BacklogRowContent
+                    todo={dnd.activeDragTodo}
+                    isDraggable
+                    // Keeps the badges where they are in the list.
+                    menu={
+                      <IconButton size="small" tabIndex={-1} sx={{ visibility: 'hidden' }}>
+                        <MoreHoriz fontSize="small" />
+                      </IconButton>
+                    }
+                  />
+                </Paper>
+              </Box>
             ) : null}
           </DragOverlay>
         </DndContext>

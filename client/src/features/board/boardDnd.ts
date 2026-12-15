@@ -1,27 +1,12 @@
 import {
   closestCorners,
-  defaultDropAnimationSideEffects,
   pointerWithin,
   type Active,
   type CollisionDetection,
-  type DropAnimation,
   type Over,
 } from '@dnd-kit/core';
 import type { Todo, TodoStatus } from '../../types/api';
 import { canMoveTo, type BoardColumns, type Placement } from './boardFlow';
-
-/** Added to the drag overlay while it glides into place. */
-export const DROPPING_CLASS = 'board-card-dropping';
-
-/** The card settles into its slot; the real card shows up when it lands. */
-export const dropAnimation: DropAnimation = {
-  duration: 240,
-  easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
-  sideEffects: defaultDropAnimationSideEffects({
-    className: { dragOverlay: DROPPING_CLASS },
-    styles: { active: { opacity: '0' } },
-  }),
-};
 
 /**
  * With a pointer, only the column under it counts: a card released over a

@@ -8,7 +8,6 @@ import {
   ListItemText,
   Menu,
   MenuItem,
-  Paper,
   Stack,
   Tooltip,
   Typography,
@@ -22,7 +21,9 @@ import {
 } from "@mui/icons-material";
 import type { Sprint, Todo } from "../../../types/api";
 import { formatPoints, SPRINT_STATUS_LABELS } from "../../../lib/labels";
+import type { SectionDrag } from "../useBacklogDnd";
 import BacklogList from "./BacklogList";
+import DropSection from "./DropSection";
 
 interface SprintSectionProps {
   sprint: Sprint;
@@ -37,6 +38,9 @@ interface SprintSectionProps {
   onEdit: (sprint: Sprint) => void;
   onDeleteSprint: (sprint: Sprint) => void;
   onStart: (sprint: Sprint) => void;
+  drag: SectionDrag;
+  landedId: string | null;
+  reduceMotion: boolean;
 }
 
 function formatDate(date: string): string {
@@ -70,6 +74,9 @@ export default function SprintSection({
   onEdit,
   onDeleteSprint,
   onStart,
+  drag,
+  landedId,
+  reduceMotion,
 }: SprintSectionProps) {
   const [expanded, setExpanded] = useState(true);
   const menuId = useId();
@@ -85,11 +92,7 @@ export default function SprintSection({
   const dates = sprintDateRange(sprint);
 
   return (
-    <Paper
-      variant="outlined"
-      className="sprint-container"
-      sx={{ mb: 2, overflow: "hidden" }}
-    >
+    <DropSection listId={sprint.id} collapsed={!expanded} drag={drag}>
       <Stack
         direction={{ xs: "column", md: "row" }}
         spacing={{ xs: 1, md: 2 }}
@@ -263,17 +266,21 @@ export default function SprintSection({
             onMove={onMove}
             onReorder={onReorder}
             onDelete={onDelete}
+            slot={drag.slot}
+            landedId={landedId}
+            reduceMotion={reduceMotion}
           />
           {todos.length === 0 && (
             <Typography
               variant="body2"
-              sx={{ px: 2, py: 2, textAlign: "center" }}
+              // Keeps its space under an open slot: a shrinking section would slip from under the pointer.
+              sx={{ px: 2, py: 2, textAlign: "center", visibility: drag.slot ? "hidden" : undefined }}
             >
               Drag todos here from the backlog, or use a todo's menu.
             </Typography>
           )}
         </Box>
       </Collapse>
-    </Paper>
+    </DropSection>
   );
 }

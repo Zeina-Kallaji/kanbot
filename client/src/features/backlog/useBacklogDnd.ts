@@ -1,34 +1,28 @@
 import { useState } from 'react';
-import {
-  closestCenter,
-  pointerWithin,
-  type CollisionDetection,
-  type DragEndEvent,
-  type DragStartEvent,
-} from '@dnd-kit/core';
+import type { DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core';
 import { useMoveTodo } from '../../hooks/todos/useMoveTodo';
-import { TODO_STATUSES, type Sprint, type Todo, type TodoStatus } from '../../types/api';
+import type { Sprint, Todo, TodoStatus } from '../../types/api';
+import {
+  backlogCollisionDetection,
+  getDropPlacement,
+  listIdOf,
+  measureAtRest,
+  placeInLists,
+  type BacklogLists,
+  type BacklogPlacement,
+} from './backlogDnd';
 
-interface DropList {
-  sprintId: string | null;
-  status: TodoStatus | null;
+/** How a section reacts to the drag. */
+export interface SectionDrag {
+  isDragging: boolean;
+  isOver: boolean;
+  /** The gap waiting for a todo from another list. */
+  slot: { index: number; height: number } | null;
+  /** Whether layout changes should glide right now. */
+  glide: boolean;
 }
 
-/** List ids: "backlog", "<sprintId>" or "<sprintId>:<status>". */
-export function parseListId(listId: string): DropList | null {
-  if (listId === 'backlog') return { sprintId: null, status: null };
-  const separator = listId.lastIndexOf(':');
-  if (separator < 1) return { sprintId: listId, status: null };
-  const status = listId.slice(separator + 1);
-  if (!TODO_STATUSES.includes(status as TodoStatus)) return null;
-  return { sprintId: listId.slice(0, separator), status: status as TodoStatus };
-}
-
-/** Prefer the list under the pointer; fall back to the closest one. */
-export const pointerFirstCollisionDetection: CollisionDetection = (args) => {
-  const pointerCollisions = pointerWithin(args);
-  return pointerCollisions.length > 0 ? pointerCollisions : closestCenter(args);
-};
+const byOrder = (a: Todo, b: Todo) => a.order - b.order;
 
 interface UseBacklogDndOptions {
   projectId: string;
@@ -38,6 +32,7 @@ interface UseBacklogDndOptions {
   sprints: Sprint[];
   /** Reordering is disabled while search or filters are active (BL-6). */
   disabled: boolean;
+  reduceMotion: boolean;
   onError: (message: string, retry: () => void) => void;
   /** After a menu move to another list succeeded; `undo` puts the todo back. */
   onMoved: (todo: Todo, sprintId: string | null, undo: () => void) => void;
@@ -53,11 +48,24 @@ export function useBacklogDnd({
   sprintTodosById,
   sprints,
   disabled,
+  reduceMotion,
   onError,
   onMoved,
 }: UseBacklogDndOptions) {
   const moveTodoMutation = useMoveTodo();
   const [activeDragTodo, setActiveDragTodo] = useState<Todo | null>(null);
+  const [overListId, setOverListId] = useState<string | null>(null);
+  /** Where the dragged todo would land right now. */
+  const [target, setTarget] = useState<(BacklogPlacement & { height: number }) | null>(null);
+  /** A drop being saved: shown at once, so the dropped row glides straight to its new place. */
+  const [pendingMove, setPendingMove] = useState<BacklogPlacement | null>(null);
+  const [landedId, setLandedId] = useState<string | null>(null);
+
+  const savedLists: BacklogLists = new Map([
+    ['backlog', [...backlogTodos].sort(byOrder)],
+    ...[...sprintTodosById].map(([id, todos]) => [id, [...todos].sort(byOrder)] as const),
+  ]);
+  const lists = pendingMove ? placeInLists(savedLists, pendingMove) : savedLists;
 
   /** Todos sharing an order with `status` in a list (sprints order per status). */
   function listTodos(sprintId: string | null, status: TodoStatus) {
@@ -72,6 +80,7 @@ export function useBacklogDnd({
     data: { sprintId: string | null; status?: TodoStatus; position: number },
     fallback: string
   ): Promise<boolean> {
+    setLandedId(todo.id);
     try {
       await moveTodoMutation.mutateAsync({ projectId, todoId: todo.id, data });
       return true;
@@ -106,57 +115,72 @@ export function useBacklogDnd({
     );
   }
 
+  function resetDrag() {
+    setActiveDragTodo(null);
+    setOverListId(null);
+    setTarget(null);
+  }
+
   function onDragStart(event: DragStartEvent) {
     const todo = event.active.data.current?.todo;
+    setLandedId(null);
     setActiveDragTodo(todo && typeof todo === 'object' ? (todo as Todo) : null);
   }
 
-  function onDragCancel() {
-    setActiveDragTodo(null);
+  function onDragMove(event: DragMoveEvent) {
+    setOverListId((event.over?.data.current?.listId as string | undefined) ?? null);
+    const next = getDropPlacement(lists, event);
+    const height = event.active.rect.current.initial?.height ?? 48;
+    // Same place, same state: no render on every pixel.
+    setTarget((current) =>
+      next && current?.listId === next.listId && current.position === next.position
+        ? current
+        : next && { ...next, height }
+    );
   }
 
-  function onDragEnd(event: DragEndEvent) {
-    setActiveDragTodo(null);
-    const { active, over } = event;
-    if (!over || disabled || active.id === over.id) return;
+  async function onDragEnd({ over }: DragEndEvent) {
+    resetDrag();
+    if (!over || !target || disabled) return;
+    // What the open slot showed is what gets saved.
+    const { todo, listId, position } = target;
+    const placement: BacklogPlacement = { todo, listId, position };
+    setPendingMove(placement);
+    await move(todo, { sprintId: listId === 'backlog' ? null : listId, position }, 'Failed to move todo.');
+    // The cache has the result by now. Keep a newer move, if there is one.
+    setPendingMove((current) => (current === placement ? null : current));
+  }
 
-    const todo = active.data.current?.todo as Todo | undefined;
-    const sourceListId = active.data.current?.listId;
-    const targetListId =
-      over.data.current?.listId ?? (typeof over.id === 'string' ? over.id : undefined);
-    if (!todo || typeof sourceListId !== 'string' || typeof targetListId !== 'string') return;
-
-    const target = parseListId(targetListId);
-    if (!target) return;
-
-    const withoutDragged = listTodos(target.sprintId, todo.status).filter(
-      (item) => item.id !== todo.id
-    );
-    const overIndex = withoutDragged.findIndex((item) => item.id === String(over.id));
-    const position =
-      over.id === targetListId || overIndex < 0 ? withoutDragged.length : overIndex;
-    if (sourceListId === targetListId && todo.order === position) return;
-
-    void move(
-      todo,
-      {
-        sprintId: target.sprintId,
-        ...(target.status ? { status: target.status } : {}),
-        position,
-      },
-      'Failed to move todo.'
-    );
+  function sectionDrag(listId: string): SectionDrag {
+    const opensSlot = target !== null && target.listId === listId && listIdOf(target.todo) !== listId;
+    return {
+      isDragging: activeDragTodo !== null,
+      isOver: overListId === listId,
+      slot: opensSlot
+        ? {
+            index: (placeInLists(lists, target).get(listId) ?? []).findIndex((item) => item.id === target.todo.id),
+            height: target.height,
+          }
+        : null,
+      glide: !reduceMotion && (activeDragTodo !== null || pendingMove !== null),
+    };
   }
 
   return {
     activeDragTodo,
+    landedId,
+    lists,
+    sectionDrag,
     moveToList,
     reorder,
     dndContextProps: {
-      collisionDetection: pointerFirstCollisionDetection,
+      collisionDetection: backlogCollisionDetection,
+      measuring: { draggable: { measure: measureAtRest } },
       onDragStart,
-      onDragCancel,
-      onDragEnd,
+      onDragMove,
+      onDragOver: onDragMove,
+      onDragCancel: resetDrag,
+      onDragEnd: (event: DragEndEvent) => void onDragEnd(event),
     },
   };
 }

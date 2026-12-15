@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Box, Button, Collapse, IconButton, Paper, Stack, Typography } from '@mui/material';
+import { useRef, useState } from 'react';
+import { Box, Button, Collapse, IconButton, Stack, Typography } from '@mui/material';
 import {
   KeyboardArrowDownOutlined,
   KeyboardArrowRightOutlined,
@@ -7,8 +7,11 @@ import {
 } from '@mui/icons-material';
 import type { Sprint, Todo } from '../../../types/api';
 import { AiSparkleIcon } from '../../../components/AiButton';
+import { useGlide } from '../../../hooks/useGlide';
 import { formatPoints } from '../../../lib/labels';
+import type { SectionDrag } from '../useBacklogDnd';
 import BacklogList from './BacklogList';
+import DropSection from './DropSection';
 import QuickCreateTodo from './QuickCreateTodo';
 
 interface BacklogSectionProps {
@@ -26,6 +29,9 @@ interface BacklogSectionProps {
   onReorder: (todo: Todo, position: number) => void;
   onDelete: (todo: Todo) => void;
   onGenerateTodos: () => void;
+  drag: SectionDrag;
+  landedId: string | null;
+  reduceMotion: boolean;
 }
 
 /** The collapsible "Backlog" list with its empty state and quick create (BL-1, BL-2). */
@@ -42,12 +48,17 @@ export default function BacklogSection({
   onReorder,
   onDelete,
   onGenerateTodos,
+  drag,
+  landedId,
+  reduceMotion,
 }: BacklogSectionProps) {
   const [expanded, setExpanded] = useState(true);
   const isEmpty = allTodos.length === 0;
+  const createRef = useRef<HTMLDivElement>(null);
+  useGlide(createRef, 0, !drag.glide);
 
   return (
-    <Paper variant="outlined" sx={{ mb: 2, overflow: 'hidden' }}>
+    <DropSection listId="backlog" collapsed={!expanded} drag={drag}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={{ xs: 1, sm: 2 }}
@@ -108,6 +119,9 @@ export default function BacklogSection({
             onMove={onMove}
             onReorder={onReorder}
             onDelete={onDelete}
+            slot={drag.slot}
+            landedId={landedId}
+            reduceMotion={reduceMotion}
           />
 
           {isEmpty && (
@@ -123,6 +137,7 @@ export default function BacklogSection({
 
           {/* One field for both states, so it keeps focus after the first todo is added. */}
           <Box
+            ref={createRef}
             sx={
               isEmpty
                 ? { maxWidth: 560, mx: 'auto', px: 2, pt: 2.5 }
@@ -150,6 +165,6 @@ export default function BacklogSection({
           )}
         </Box>
       </Collapse>
-    </Paper>
+    </DropSection>
   );
 }

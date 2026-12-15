@@ -19,11 +19,11 @@ import {
 import { ContentCopyOutlined, EventOutlined, MoreHoriz, OpenInNewOutlined } from '@mui/icons-material';
 import { format, isBefore, parseISO, startOfDay } from 'date-fns';
 import { PointsBadge, PriorityBadge, TypeBadge } from '../../../components/TodoLabels';
+import { useGlide } from '../../../hooks/useGlide';
 import { copyText } from '../../../lib/copyText';
 import { BOARD_COLUMNS, STATUS_COLORS } from '../../../lib/labels';
 import type { Todo, TodoStatus } from '../../../types/api';
 import { nextStatuses } from '../boardFlow';
-import { useGlide } from '../useGlide';
 
 interface TodoCardContentProps {
   todo: Todo;
