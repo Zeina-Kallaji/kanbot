@@ -1,89 +1,99 @@
-import { Box, IconButton, Tooltip } from '@mui/material';
-import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
-import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
+import { Box, ButtonBase, Tooltip } from '@mui/material';
+import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
+import LightModeRounded from '@mui/icons-material/LightModeRounded';
 import { useThemeMode } from '../theme/useThemeMode';
 
-interface ThemeToggleProps {
-  variant?: 'onHeader' | 'default';
-  sx?: object;
-}
+const KNOB_TRAVEL = 24;
+/** Slight overshoot, so the knob settles instead of stopping dead. */
+const EASE = 'cubic-bezier(.34, 1.35, .64, 1)';
 
-export default function ThemeToggle({
-  variant = 'default',
-  sx,
-}: ThemeToggleProps) {
+const iconSx = (visible: boolean, hiddenRotation: number) => ({
+  position: 'absolute',
+  fontSize: 15,
+  opacity: visible ? 1 : 0,
+  transform: visible ? 'none' : `rotate(${hiddenRotation}deg) scale(.4)`,
+  transition: `opacity 200ms ease, transform 360ms ${EASE}`,
+});
+
+/**
+ * Light/dark switch: the knob slides across while the sun turns into a moon.
+ * Reduced motion is handled globally in theme.ts (MuiCssBaseline).
+ */
+export default function ThemeToggle() {
   const { mode, toggleMode } = useThemeMode();
-  void variant;
-  const title =
-    mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
+  const isDark = mode === 'dark';
 
   return (
-    <Tooltip title={title}>
-      <IconButton
-        aria-label="Toggle dark mode"
-        aria-pressed={mode === 'dark'}
+    <Tooltip title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
+      <ButtonBase
+        role="switch"
+        aria-label="Dark mode"
+        aria-checked={isDark}
+        disableRipple
         onClick={toggleMode}
-        sx={[
-          {
-            width: 36,
-            height: 36,
-            flexShrink: 0,
-            borderRadius: '10px',
-            color: 'text.secondary',
-            border: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-            '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
-            '@media (prefers-reduced-motion: no-preference)': {
-              '& .ThemeToggle-icon': {
-                transition: 'opacity 200ms ease, transform 200ms ease',
-              },
-            },
-            '@media (prefers-reduced-motion: reduce)': {
-              '& .ThemeToggle-icon': { transition: 'none' },
-            },
-          },
-          sx ?? {},
-        ]}
+        sx={{
+          // Taller than the track, so it stays easy to tap.
+          height: 40,
+          px: '4px',
+          flexShrink: 0,
+          borderRadius: 999,
+          '&:hover .ThemeToggle-track': { borderColor: 'text.secondary' },
+          '&:active .ThemeToggle-knob': { width: 24 },
+          '&:active .ThemeToggle-knob[data-dark]': { ml: '-4px' },
+        }}
       >
-        <Box sx={{ position: 'relative', width: 20, height: 20 }}>
-          <DarkModeOutlined
-            className="ThemeToggle-icon"
-            aria-hidden="true"
+        <Box
+          component="span"
+          className="ThemeToggle-track"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            width: 50,
+            height: 26,
+            p: '2px',
+            boxSizing: 'border-box',
+            borderRadius: 999,
+            border: '1px solid',
+            borderColor: 'custom.borderStrong',
+            bgcolor: isDark ? 'custom.primarySoft' : 'custom.surfaceSecondary',
+            transition: 'background-color 300ms ease, border-color 200ms ease',
+          }}
+        >
+          <Box
+            component="span"
+            className="ThemeToggle-knob"
+            data-dark={isDark || undefined}
             sx={{
-              position: 'absolute',
-              inset: 0,
-              fontSize: 22,
-              opacity: mode === 'light' ? 1 : 0,
-              transform:
-                mode === 'light' ? 'rotate(0deg)' : 'rotate(90deg)',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 20,
+              height: 20,
+              borderRadius: 999,
+              bgcolor: isDark ? 'primary.main' : 'warning.main',
+              color: isDark ? 'primary.contrastText' : 'common.white',
+              transform: `translateX(${isDark ? KNOB_TRAVEL : 0}px)`,
+              transition: `transform 360ms ${EASE}, width 160ms ease, margin 160ms ease, background-color 300ms ease`,
             }}
-          />
-          <LightModeOutlined
-            className="ThemeToggle-icon"
-            aria-hidden="true"
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              fontSize: 22,
-              opacity: mode === 'dark' ? 1 : 0,
-              transform:
-                mode === 'dark' ? 'rotate(0deg)' : 'rotate(-90deg)',
-            }}
-          />
+          >
+            <LightModeRounded aria-hidden="true" sx={iconSx(!isDark, 90)} />
+            <DarkModeRounded aria-hidden="true" sx={iconSx(isDark, -90)} />
+          </Box>
         </Box>
-      </IconButton>
+      </ButtonBase>
     </Tooltip>
   );
 }
 
+/** For pages without the app sidebar (login, register, not found). */
 export function FloatingThemeToggle() {
   return (
     <Box
       sx={(theme) => ({
         position: 'fixed',
-        top: 1.5,
-        right: 1.5,
+        top: 12,
+        right: 16,
         zIndex: theme.zIndex.appBar,
       })}
     >

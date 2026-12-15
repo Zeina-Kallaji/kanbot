@@ -19,18 +19,16 @@ import {
 } from '@mui/material';
 import {
   CalendarMonthOutlined,
-  DarkModeOutlined,
   ExpandMore,
   FolderCopyOutlined,
   FormatListBulletedRounded,
-  LightModeOutlined,
   Logout,
   ViewKanbanOutlined,
 } from '@mui/icons-material';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useProjects } from '../../hooks/projects/useProjects';
-import { useThemeMode } from '../../theme/useThemeMode';
 import { AiSparkleIcon } from '../AiButton';
+import ThemeToggle from '../ThemeToggle';
 
 interface NavItem {
   label: string;
@@ -83,7 +81,6 @@ interface AppSidebarProps {
 
 export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: AppSidebarProps) {
   const { user, logout } = useAuth();
-  const { mode, toggleMode } = useThemeMode();
   const navigate = useNavigate();
   const location = useLocation();
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
@@ -99,27 +96,32 @@ export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: A
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      {/* Logo */}
-      <ButtonBase
-        onClick={() => go('/projects')}
-        aria-label="Kanbot, go to all projects"
-        sx={{
-          p: 3,
-          display: 'flex',
-          justifyContent: 'flex-start',
-          gap: 1.5,
-          '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -4 },
-        }}
-      >
-        <Box component="img" src="/kanbot-icon.svg" alt="" sx={{ width: 32, height: 32 }} />
-        <Typography
-          variant="h3"
-          component="span"
-          sx={{ fontWeight: 700, fontSize: '1.25rem', color: 'primary.main' }}
+      {/* Logo, with the theme switch beside it (on mobile it is in the top bar) */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pr: 1.5 }}>
+        <ButtonBase
+          onClick={() => go('/projects')}
+          aria-label="Kanbot, go to all projects"
+          sx={{
+            p: 3,
+            display: 'flex',
+            justifyContent: 'flex-start',
+            gap: 1.5,
+            '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -4 },
+          }}
         >
-          Kanbot
-        </Typography>
-      </ButtonBase>
+          <Box component="img" src="/kanbot-icon.svg" alt="" sx={{ width: 32, height: 32 }} />
+          <Typography
+            variant="h3"
+            component="span"
+            sx={{ fontWeight: 700, fontSize: '1.25rem', color: 'primary.main' }}
+          >
+            Kanbot
+          </Typography>
+        </ButtonBase>
+        <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
+          <ThemeToggle />
+        </Box>
+      </Box>
 
       {/* Project switcher (PRJ-5) */}
       <Box sx={{ px: 2, pb: 2 }}>
@@ -300,17 +302,6 @@ export default function AppSidebar({ projectId, onNavigate, onOpenAssistant }: A
         transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         slotProps={{ paper: { sx: { width: 216, mt: -1 } } }}
       >
-        <MenuItem
-          onClick={() => {
-            toggleMode();
-          }}
-        >
-          <ListItemIcon>
-            {mode === 'dark' ? <LightModeOutlined fontSize="small" /> : <DarkModeOutlined fontSize="small" />}
-          </ListItemIcon>
-          <ListItemText>{mode === 'dark' ? 'Light mode' : 'Dark mode'}</ListItemText>
-        </MenuItem>
-        <Divider />
         <MenuItem
           onClick={() => {
             setAccountAnchor(null);

@@ -12,7 +12,6 @@ import {
   pageHeaderTitleSx,
 } from '../../components/layout/pageHeaderStyles';
 import ProjectCard from './components/ProjectCard';
-import ThemeToggle from '../../components/ThemeToggle';
 import { ProjectFormDialog } from './components/ProjectFormDialog';
 import { useProjects } from '../../hooks/projects/useProjects';
 
@@ -83,15 +82,9 @@ export default function ProjectsPage() {
                 </Typography>
               )}
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ThemeToggle
-                variant="onHeader"
-                sx={{ display: { xs: 'none', md: 'inline-flex' } }}
-              />
-              <Button variant="contained" startIcon={<Add />} onClick={handleCreateClick}>
-                New project
-              </Button>
-            </Box>
+            <Button variant="contained" startIcon={<Add />} onClick={handleCreateClick}>
+              New project
+            </Button>
           </Box>
         </Container>
       </Box>

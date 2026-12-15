@@ -2,7 +2,6 @@
 
 import { Box, Container, Stack, Typography } from '@mui/material';
 import FormatListBulletedRounded from '@mui/icons-material/FormatListBulletedRounded';
-import ThemeToggle from '../../../components/ThemeToggle';
 import AiButton from '../../../components/AiButton';
 import { formatPoints } from '../../../lib/labels';
 import {
@@ -46,15 +45,9 @@ export default function BacklogHeader({
               {totalTasks} {totalTasks === 1 ? 'todo' : 'todos'} · {formatPoints(totalPoints)}
             </Typography>
           </Stack>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <ThemeToggle
-              variant="onHeader"
-              sx={{ display: { xs: 'none', md: 'inline-flex' } }}
-            />
-            <AiButton size="small" onClick={onAskAI}>
-              Ask AI
-            </AiButton>
-          </Stack>
+          <AiButton size="small" onClick={onAskAI}>
+            Ask AI
+          </AiButton>
         </Box>
       </Container>
     </Box>

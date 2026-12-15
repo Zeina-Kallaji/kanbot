@@ -11,7 +11,6 @@ import AiButton from '../AiButton';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FolderCopyIcon from '@mui/icons-material/FolderCopy';
 import ViewKanbanIcon from '@mui/icons-material/ViewKanban';
-import ThemeToggle from '../ThemeToggle';
 import {
   pageHeaderIconSx,
   pageHeaderContentSx,
@@ -62,15 +61,9 @@ export default function TopBar({ onAskAI, disabled = false }: Props) {
         </Typography>
       </Stack>
 
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <ThemeToggle
-          variant="onHeader"
-          sx={{ display: { xs: 'none', md: 'inline-flex' } }}
-        />
-        <AiButton size="small" onClick={onAskAI} disabled={disabled}>
-          Ask AI
-        </AiButton>
-      </Stack>
+      <AiButton size="small" onClick={onAskAI} disabled={disabled}>
+        Ask AI
+      </AiButton>
     </>
   );
 
