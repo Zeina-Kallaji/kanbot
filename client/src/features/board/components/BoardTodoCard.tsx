@@ -22,6 +22,7 @@ import { PointsBadge, PriorityBadge, TypeBadge } from '../../../components/TodoL
 import { copyText } from '../../../lib/copyText';
 import { BOARD_COLUMNS, STATUS_COLORS } from '../../../lib/labels';
 import type { Todo, TodoStatus } from '../../../types/api';
+import { nextStatuses } from '../boardFlow';
 
 interface TodoCardContentProps {
   todo: Todo;
@@ -118,6 +119,8 @@ export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTod
     data: { todo, status: todo.status },
   });
 
+  const targets = nextStatuses(todo.status);
+
   const closeMenu = () => setAnchorEl(null);
 
   return (
@@ -186,7 +189,7 @@ export default function BoardTodoCard({ todo, onOpen, onMoveToStatus }: BoardTod
               </MenuItem>
               <Divider />
               {BOARD_COLUMNS
-                .filter((column) => column.status !== todo.status)
+                .filter((column) => targets.includes(column.status))
                 .map((column) => (
                   <MenuItem
                     key={column.status}

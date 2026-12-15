@@ -30,6 +30,7 @@ import {
   type Todo,
   type UpdateTodoRequest,
 } from '../../../types/api';
+import { canMoveTo } from '../../board/boardFlow';
 import {
   MAX_LABEL_LENGTH,
   TODO_FORM_FIELDS,
@@ -117,6 +118,8 @@ function TodoDetailsForm({
   });
 
   const currentTitle = useWatch({ control, name: 'title' });
+  // The workflow moves one column at a time, so only the next steps are offered.
+  const statusOptions = STATUS_OPTIONS.filter(({ value }) => canMoveTo(todo.status, value));
   const busy = isSaving || isDeleting || isSubmitting;
 
   // A todo whose sprint is not in the list (e.g. completed) still shows its sprint.
@@ -217,7 +220,7 @@ function TodoDetailsForm({
                 borderColor: { xs: 'divider', md: 'divider' },
               }}
             >
-              <FormSelect control={control} name="status" label="Status" options={STATUS_OPTIONS} disabled={busy} />
+              <FormSelect control={control} name="status" label="Status" options={statusOptions} disabled={busy} />
               <FormSelect control={control} name="priority" label="Priority" options={PRIORITY_OPTIONS} disabled={busy} />
               <FormSelect control={control} name="type" label="Type" options={TYPE_OPTIONS} disabled={busy} />
               <FormSelect control={control} name="storyPoints" label="Story points" options={POINT_OPTIONS} disabled={busy} />
