@@ -13,15 +13,12 @@ import {
 } from '@mui/material';
 import {
   CheckRounded,
-  ContentCopyOutlined,
   DarkModeOutlined,
   LightModeOutlined,
   Logout,
-  SettingsBrightnessOutlined,
   UnfoldMoreRounded,
 } from '@mui/icons-material';
 import { useAuth } from '../../features/auth/AuthContext';
-import { copyText } from '../../lib/copyText';
 import { useThemeMode } from '../../theme/useThemeMode';
 import type { User } from '../../types/api';
 import ConfirmDialog from '../ConfirmDialog';
@@ -74,10 +71,10 @@ function Identity({ user, avatarSize }: { user: User; avatarSize: number }) {
   );
 }
 
-/** Who is signed in, with appearance, copy email and log out (AUTH-4). */
+/** Who is signed in, with appearance and log out (AUTH-4). */
 export default function AccountMenu() {
   const { user, logout } = useAuth();
-  const { mode, followsSystem, setMode, followSystem } = useThemeMode();
+  const { mode, setMode } = useThemeMode();
   const menuId = useId();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -86,9 +83,8 @@ export default function AccountMenu() {
 
   const close = () => setAnchorEl(null);
   const themes = [
-    { label: 'Light', icon: <LightModeOutlined fontSize="small" />, checked: !followsSystem && mode === 'light', apply: () => setMode('light') },
-    { label: 'Dark', icon: <DarkModeOutlined fontSize="small" />, checked: !followsSystem && mode === 'dark', apply: () => setMode('dark') },
-    { label: 'Same as device', icon: <SettingsBrightnessOutlined fontSize="small" />, checked: followsSystem, apply: followSystem },
+    { label: 'Light', icon: <LightModeOutlined fontSize="small" />, checked: mode === 'light', apply: () => setMode('light') },
+    { label: 'Dark', icon: <DarkModeOutlined fontSize="small" />, checked: mode === 'dark', apply: () => setMode('dark') },
   ];
 
   return (
@@ -139,17 +135,6 @@ export default function AccountMenu() {
           </MenuItem>
         ))}
         <Divider />
-        <MenuItem
-          onClick={() => {
-            close();
-            void copyText(user.email, 'Email');
-          }}
-        >
-          <ListItemIcon>
-            <ContentCopyOutlined fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Copy email</ListItemText>
-        </MenuItem>
         <MenuItem
           onClick={() => {
             close();

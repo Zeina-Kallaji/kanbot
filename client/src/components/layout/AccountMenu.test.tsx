@@ -48,15 +48,12 @@ describe('AccountMenu', () => {
     expect(logout).toHaveBeenCalledTimes(1);
   });
 
-  it('remembers a theme choice, and forgets it to follow the device', async () => {
+  it('remembers a theme choice', async () => {
     const { user } = renderMenu();
     await user.click(screen.getByRole('button', { name: /account menu/i }));
 
     await user.click(await screen.findByRole('menuitemradio', { name: 'Dark' }));
     expect(localStorage.getItem('kanbot_theme_mode')).toBe('dark');
-
-    await user.click(screen.getByRole('menuitemradio', { name: 'Same as device' }));
-    expect(localStorage.getItem('kanbot_theme_mode')).toBeNull();
-    expect(screen.getByRole('menuitemradio', { name: 'Same as device' })).toBeChecked();
+    expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toBeChecked();
   });
 });
