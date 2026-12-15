@@ -109,6 +109,27 @@ export function ProjectsSkeleton() {
   );
 }
 
+export function SprintsSkeleton() {
+  return (
+    <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 2.5 } }}>
+      <LoadingRegion label="Loading sprints">
+        <Stack spacing={2}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
+            <Skeleton variant="rounded" height={82} />
+            <Skeleton variant="rounded" height={82} sx={{ display: { xs: 'none', md: 'block' } }} />
+            <Skeleton variant="rounded" height={82} sx={{ display: { xs: 'none', md: 'block' } }} />
+          </Box>
+          <Skeleton variant="rounded" height={120} />
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.55fr 1fr' }, gap: 2 }}>
+            <Skeleton variant="rounded" height={380} />
+            <Skeleton variant="rounded" height={380} />
+          </Box>
+        </Stack>
+      </LoadingRegion>
+    </Container>
+  );
+}
+
 export function PageSkeleton() {
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>

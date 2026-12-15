@@ -26,7 +26,7 @@ import { ProjectPreview } from '../../../components/ConfirmPreviews';
 import ProjectTile from '../../../components/ProjectTile';
 import { useDeleteProject } from '../../../hooks/projects/useDeleteProject';
 import { useSprints } from '../../../hooks/sprints/useSprints';
-import { formatSprintRemaining } from '../../../lib/sprintFormat';
+import { formatSprintRemaining, sprintCompletion } from '../../../lib/sprintFormat';
 import { toast } from '../../../lib/toast';
 import type { ProjectWithStats } from '../../../types/api';
 import { ProjectFormDialog } from './ProjectFormDialog';
@@ -36,12 +36,7 @@ function ActiveSprint({ projectId, sprintId, name }: { projectId: string; sprint
   const sprint = useSprints(projectId).data?.sprints.find((item) => item.id === sprintId);
   const remaining = sprint ? formatSprintRemaining(sprint.endDate) : null;
   const overdue = Boolean(remaining?.includes('overdue'));
-  const { donePoints = 0, totalPoints = 0, doneTodos = 0, totalTodos = 0 } = sprint?.stats ?? {};
-  const percent = totalPoints
-    ? Math.round((donePoints / totalPoints) * 100)
-    : totalTodos
-      ? Math.round((doneTodos / totalTodos) * 100)
-      : 0;
+  const percent = sprint ? sprintCompletion(sprint.stats) : 0;
   return (
     <>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1, minHeight: 22 }}>

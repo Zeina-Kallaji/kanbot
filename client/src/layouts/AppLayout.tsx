@@ -61,8 +61,10 @@ function AppShell({ projectId }: { projectId: string | undefined }) {
       firstRender.current = false;
       return;
     }
+    // Switching between sprints keeps focus on the sprint strip.
+    if ((location.state as { keepFocus?: boolean } | null)?.keepFocus) return;
     mainRef.current?.focus({ preventScroll: true });
-  }, [location.pathname]);
+  }, [location.pathname, location.state]);
 
   // On the board and sprints pages the mobile header sits above the page header.
   const mobileNavFirst =
