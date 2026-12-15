@@ -17,6 +17,7 @@ import kanbotLogoCircle from '../../../../design/logo/kanbot-logo-circle.svg';
 import { useSprints } from '../../hooks/sprints/useSprints';
 import type { AssistantChat } from './useAssistantChat';
 import { useAiStatus } from './useAiStatus';
+import { isShownSummarySource } from '../../demo/config';
 
 interface AssistantDrawerProps {
   projectId: string;
@@ -45,7 +46,7 @@ export default function AssistantDrawer({
     sprints.find((sprint) => sprint.status === 'active') ??
     sprints.find((sprint) => sprint.status === 'completed') ??
     null;
-  const hasSavedSummary = summarizableSprint?.summary?.source === 'ai';
+  const hasSavedSummary = isShownSummarySource(summarizableSprint?.summary?.source);
   const busy = chat.pending || chat.summaryPending;
 
   useEffect(() => {

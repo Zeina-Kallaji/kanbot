@@ -9,6 +9,7 @@ import ThemeToggle from '../components/ThemeToggle';
 import { PageSkeleton } from '../components/Skeletons';
 import AssistantProvider from '../features/ai/AssistantProvider';
 import { useAssistantActions } from '../features/ai/AssistantContext';
+import DemoBanner from '../demo/DemoBanner';
 
 const SIDEBAR_WIDTH = 240;
 
@@ -129,6 +130,7 @@ function AppShell({ projectId }: { projectId: string | undefined }) {
         tabIndex={-1}
         sx={{ flexGrow: 1, minWidth: 0, bgcolor: 'background.default', minHeight: '100dvh', outline: 'none' }}
       >
+        <DemoBanner />
         {mobileNavFirst && mobileHeader}
         <TopBar onAskAI={openAssistant} disabled={!projectId} />
         {!mobileNavFirst && mobileHeader}

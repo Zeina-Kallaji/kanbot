@@ -19,6 +19,7 @@ import { login as apiLogin } from '../../api/auth';
 import { ApiError } from '../../api/client';
 import { FloatingThemeToggle } from '../../components/ThemeToggle';
 import { useThemeMode } from '../../theme/useThemeMode';
+import { DEMO_CREDENTIALS, DEMO_MODE } from '../../demo/config';
 
 /**
  * Login Form Validation Schema
@@ -66,10 +67,17 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
+
+  function tryDemo() {
+    setValue('email', DEMO_CREDENTIALS.email);
+    setValue('password', DEMO_CREDENTIALS.password);
+    void onSubmit({ ...DEMO_CREDENTIALS });
+  }
 
   async function onSubmit(data: LoginFormData) {
     setServerError('');
@@ -137,6 +145,21 @@ export default function LoginPage() {
           <Typography variant="h2" sx={{ mb: 3, textAlign: 'center' }}>
             Log in to your account
           </Typography>
+
+          {DEMO_MODE && (
+            <Alert
+              severity="info"
+              sx={{ mb: 3 }}
+              action={
+                <Button color="inherit" size="small" onClick={tryDemo} disabled={isLoading}>
+                  Try it
+                </Button>
+              }
+            >
+              Live demo — no sign-up needed. Use <strong>{DEMO_CREDENTIALS.email}</strong> /{' '}
+              <strong>{DEMO_CREDENTIALS.password}</strong>
+            </Alert>
+          )}
 
           {/* Server Error Message */}
           {serverError && (

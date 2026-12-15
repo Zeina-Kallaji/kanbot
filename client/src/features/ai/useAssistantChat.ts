@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { sendChat } from '../../api/ai';
 import { useSummarizeSprint } from '../../hooks/sprints/useSummarizeSprint';
 import { formatDateTime } from '../../lib/sprintFormat';
+import { isShownSummarySource } from '../../demo/config';
 import type { ChatMessage, Sprint, SprintSummary } from '../../types/api';
 
 /** The server accepts at most 30 messages; keep the latest 29 plus the new one. */
@@ -64,7 +65,7 @@ export function useAssistantChat(projectId: string) {
 
   /** Shows the saved AI summary of a sprint, or generates one (AI-4). */
   async function summarize(sprint: Sprint, regenerate = false) {
-    const saved = sprint.summary?.source === 'ai' ? sprint.summary : null;
+    const saved = isShownSummarySource(sprint.summary?.source) ? sprint.summary : null;
     if (!regenerate) append({ role: 'user', content: 'Summarize sprint' });
     if (saved && !regenerate) {
       append(summaryMessage(saved));

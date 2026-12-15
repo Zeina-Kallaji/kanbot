@@ -1,4 +1,5 @@
 import type { ApiErrorBody, ErrorCode } from '../types/api';
+import { DEMO_MODE } from '../demo/config';
 
 export class ApiError extends Error {
   constructor(
@@ -75,11 +76,18 @@ async function request<T>(
   }
   
   try {
-    const response = await fetch(url, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    const response = DEMO_MODE
+      ? await (await import('../demo/server')).handleDemoRequest(
+          method,
+          path,
+          body ? JSON.parse(JSON.stringify(body)) : undefined,
+          token
+        )
+      : await fetch(url, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined,
+        });
     
     if (response.status === 204) {
       return undefined;

@@ -1,5 +1,6 @@
 import type { Sprint, SprintSummary } from '../../types/api';
 import { useSummarizeSprint } from './useSummarizeSprint';
+import { isShownSummarySource } from '../../demo/config';
 
 /**
  * AI summary state for one sprint: the saved summary (real AI only, AI-4),
@@ -12,7 +13,7 @@ export function useSprintSummary(projectId: string, sprint: Sprint | null) {
   const forThisSprint = sprint !== null && mutation.variables?.sprintId === sprint.id;
 
   const summary: SprintSummary | null =
-    sprint?.summary?.source === 'ai' ? sprint.summary : null;
+    isShownSummarySource(sprint?.summary?.source) ? sprint!.summary : null;
 
   return {
     summary,
