@@ -55,7 +55,7 @@ export default function ThemeToggle() {
             borderRadius: 999,
             border: '1px solid',
             borderColor: 'custom.borderStrong',
-            bgcolor: isDark ? 'custom.primarySoft' : 'custom.surfaceSecondary',
+            bgcolor: 'custom.surfaceSecondary',
             transition: 'background-color 300ms ease, border-color 200ms ease',
           }}
         >
@@ -71,8 +71,8 @@ export default function ThemeToggle() {
               width: 20,
               height: 20,
               borderRadius: 999,
-              bgcolor: isDark ? 'primary.main' : 'warning.main',
-              color: isDark ? 'primary.contrastText' : 'common.white',
+              bgcolor: isDark ? 'custom.borderStrong' : 'divider',
+              color: isDark ? 'text.primary' : 'text.secondary',
               transform: `translateX(${isDark ? KNOB_TRAVEL : 0}px)`,
               transition: `transform 360ms ${EASE}, width 160ms ease, margin 160ms ease, background-color 300ms ease`,
             }}
