@@ -10,10 +10,12 @@ import {
   Typography,
   TextField,
   Button,
+  Divider,
   Link,
   Alert,
   Stack,
 } from '@mui/material';
+import { PlayArrowRounded } from '@mui/icons-material';
 import { useAuth } from './AuthContext';
 import { login as apiLogin } from '../../api/auth';
 import { ApiError } from '../../api/client';
@@ -147,18 +149,28 @@ export default function LoginPage() {
           </Typography>
 
           {DEMO_MODE && (
-            <Alert
-              severity="info"
-              sx={{ mb: 3 }}
-              action={
-                <Button color="inherit" size="small" onClick={tryDemo} disabled={isLoading}>
-                  Try it
-                </Button>
-              }
-            >
-              Live demo — no sign-up needed. Use <strong>{DEMO_CREDENTIALS.email}</strong> /{' '}
-              <strong>{DEMO_CREDENTIALS.password}</strong>
-            </Alert>
+            <Box sx={{ mb: 3 }}>
+              <Button
+                variant="contained"
+                size="large"
+                fullWidth
+                startIcon={<PlayArrowRounded />}
+                onClick={tryDemo}
+                disabled={isLoading}
+              >
+                Explore the live demo
+              </Button>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ mt: 1, textAlign: 'center' }}
+              >
+                One click, no sign-up needed
+              </Typography>
+              <Divider sx={{ mt: 2.5, color: 'text.secondary', typography: 'body2' }}>
+                or log in with email
+              </Divider>
+            </Box>
           )}
 
           {/* Server Error Message */}
@@ -175,7 +187,7 @@ export default function LoginPage() {
                 label="Email"
                 type="email"
                 autoComplete="email"
-                autoFocus
+                autoFocus={!DEMO_MODE}
                 fullWidth
                 error={!!errors.email}
                 helperText={errors.email?.message}
@@ -198,7 +210,7 @@ export default function LoginPage() {
               {/* Submit Button */}
               <Button
                 type="submit"
-                variant="contained"
+                variant={DEMO_MODE ? 'outlined' : 'contained'}
                 size="large"
                 fullWidth
                 disabled={isLoading}
