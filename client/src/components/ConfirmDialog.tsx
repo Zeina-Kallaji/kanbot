@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Box, Button, Dialog, DialogTitle, TextField, Typography } from '@mui/material';
+import { RADIUS } from '../theme/theme';
 
 interface Props {
   open: boolean;
@@ -36,7 +37,23 @@ export default function ConfirmDialog({ open, loading = false, onClose, ...conte
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       fullWidth
-      slotProps={{ paper: { sx: { maxWidth: 400 } } }}
+      slotProps={{
+        paper: {
+          // A short question belongs in the middle, also on phones, where the
+          // larger dialogs sit at the bottom (see MuiDialog in theme.ts).
+          sx: (theme) => ({
+            maxWidth: 400,
+            [theme.breakpoints.down('sm')]: {
+              m: '16px',
+              width: 'calc(100% - 32px)',
+              maxWidth: 400,
+              maxHeight: 'calc(100% - 32px)',
+              alignSelf: 'center',
+              borderRadius: `${RADIUS.dialog}px`,
+            },
+          }),
+        },
+      }}
     >
       {/* Unmounts when closed, so the typed phrase never survives to the next opening. */}
       <ConfirmContent
@@ -96,7 +113,7 @@ function ConfirmContent({
         <DialogTitle id={titleId} sx={{ p: 0, overflowWrap: 'anywhere' }}>
           {title}
         </DialogTitle>
-        <Typography id={descriptionId} color="textSecondary" sx={{ mt: 0.75, overflowWrap: 'anywhere' }}>
+        <Typography id={descriptionId} color="textSecondary" sx={{ mt: 0.75, overflowWrap: 'anywhere', textWrap: 'balance' }}>
           {description}
         </Typography>
       </Box>
