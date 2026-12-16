@@ -482,6 +482,8 @@ export function createAppTheme(mode: PaletteMode) {
       },
       MuiSelect: {
         styleOverrides: {
+          // As tall as the box it sits in, so the value is centered at every font size.
+          select: { lineHeight: "1.4375em" },
           icon: ({ theme }) => ({ color: theme.palette.text.secondary }),
         },
       },

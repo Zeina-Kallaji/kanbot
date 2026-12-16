@@ -27,7 +27,8 @@ interface TodoFiltersProps {
   isSearching?: boolean;
 }
 
-const selectSx = { flex: '0 1 160px', minWidth: 120 } as const;
+// On phones the search takes a full row and the two selects share the next one.
+const selectSx = { flex: { xs: '1 1 120px', sm: '0 1 160px' }, minWidth: 120 } as const;
 
 /** Toolbar filters: compact (36px), no floating labels, the value says it all. */
 export default function TodoFilters({
@@ -47,7 +48,7 @@ export default function TodoFilters({
         placeholder="Search todos"
         value={search}
         onChange={(event) => onSearchChange(event.target.value)}
-        sx={{ flex: '1 1 220px', minWidth: 0, maxWidth: { sm: 320 } }}
+        sx={{ flex: { xs: '1 1 100%', sm: '1 1 220px' }, minWidth: 0, maxWidth: { sm: 320 } }}
         slotProps={{
           htmlInput: { 'aria-label': 'Search todos' },
           input: {

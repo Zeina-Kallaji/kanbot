@@ -128,7 +128,9 @@ export default function RegisterPage() {
         alignItems: 'center',
         justifyContent: 'center',
         bgcolor: 'background.default',
-        py: { xs: 3, sm: 8 },
+        // Room for the theme switch above the card on short screens.
+        pt: { xs: '64px', sm: 8 },
+        pb: { xs: 3, sm: 8 },
       }}
     >
       <FloatingThemeToggle />

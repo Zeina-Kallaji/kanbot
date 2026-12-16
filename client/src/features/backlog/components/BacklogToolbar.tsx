@@ -42,7 +42,15 @@ export default function BacklogToolbar({
       <Stack direction="row" sx={{ gap: 1.25, flex: '1 1 480px', minWidth: 0, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
         <TodoFilters {...filters} />
       </Stack>
-      <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 auto' }, display: 'flex', gap: 1.25, justifyContent: 'flex-end' }}>
+      <Box
+        sx={{
+          flex: { xs: '1 1 100%', md: '0 0 auto' },
+          display: 'flex',
+          gap: 1.25,
+          justifyContent: 'flex-end',
+          '& > .MuiButton-root': { flex: { xs: 1, sm: '0 0 auto' } },
+        }}
+      >
         <AiMenuButton
           size="small"
           actions={[

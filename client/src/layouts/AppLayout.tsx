@@ -1,8 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useParams } from 'react-router-dom';
-import { Box, Drawer, IconButton, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Drawer, IconButton, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { MenuOutlined } from '@mui/icons-material';
-import { useThemeMode } from '../theme/useThemeMode';
 import AppSidebar from '../components/layout/AppSidebar';
 import TopBar from '../components/layout/TopBar';
 import ThemeToggle from '../components/ThemeToggle';
@@ -14,7 +13,6 @@ import DemoBanner from '../demo/DemoBanner';
 const SIDEBAR_WIDTH = 240;
 
 function MobileHeader({ onOpenNavigation }: { onOpenNavigation: () => void }) {
-  const { mode } = useThemeMode();
   return (
     <Box
       component="header"
@@ -34,12 +32,11 @@ function MobileHeader({ onOpenNavigation }: { onOpenNavigation: () => void }) {
       <IconButton aria-label="Open navigation" onClick={onOpenNavigation} sx={{ width: 44, height: 44 }}>
         <MenuOutlined />
       </IconButton>
-      <Box
-        component="img"
-        src={mode === 'dark' ? '/kanbot-logo-tagline-dark.svg' : '/kanbot-logo.svg'}
-        alt="Kanbot"
-        sx={{ display: 'block', width: 104, maxWidth: 'calc(100vw - 80px)', height: 'auto', ml: 1 }}
-      />
+      {/* The same logo as in the sidebar; it reads well in both themes. */}
+      <Box component="img" src="/kanbot-icon.svg" alt="" sx={{ width: 28, height: 28, ml: 1, mr: 1.25 }} />
+      <Typography component="span" sx={{ fontWeight: 700, fontSize: '1.125rem', color: 'primary.main' }}>
+        Kanbot
+      </Typography>
       <Box sx={{ flex: 1 }} />
       <ThemeToggle />
     </Box>

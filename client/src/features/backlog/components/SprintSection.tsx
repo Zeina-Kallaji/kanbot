@@ -94,10 +94,10 @@ export default function SprintSection({
   return (
     <DropSection listId={sprint.id} collapsed={!expanded} drag={drag}>
       <Stack
-        direction={{ xs: "column", md: "row" }}
+        direction="row"
         spacing={{ xs: 1, md: 2 }}
         sx={{
-          alignItems: { md: "center" },
+          alignItems: "center",
           justifyContent: "space-between",
           minHeight: 52,
           px: { xs: 1, sm: 1.5 },
@@ -107,42 +107,33 @@ export default function SprintSection({
           borderColor: "divider",
         }}
       >
-        <Stack
-          direction="row"
-          sx={{
-            alignItems: "center",
-            flexWrap: "wrap",
-            columnGap: 2,
-            rowGap: 0.25,
-            minWidth: 0,
-            flex: 1,
-          }}
-        >
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0, flex: 1 }}>
+          <IconButton
+            size="small"
+            onClick={() => setExpanded((value) => !value)}
+            aria-label={expanded ? `Collapse ${sprint.name}` : `Expand ${sprint.name}`}
+            aria-expanded={expanded}
+            sx={{ p: 0.25 }}
+          >
+            {expanded ? (
+              <KeyboardArrowDownOutlined fontSize="small" />
+            ) : (
+              <KeyboardArrowRightOutlined fontSize="small" />
+            )}
+          </IconButton>
+          {/* Name and status, then the totals: beside them on desktop, below them on smaller screens. */}
           <Stack
             direction="row"
-            spacing={0.75}
-            sx={{ alignItems: "center", minWidth: 0 }}
+            sx={{ alignItems: "center", flexWrap: "wrap", columnGap: 1, rowGap: 0.25, minWidth: 0, flex: 1 }}
           >
-            <IconButton
-              size="small"
-              onClick={() => setExpanded((value) => !value)}
-              aria-label={expanded ? `Collapse ${sprint.name}` : `Expand ${sprint.name}`}
-              aria-expanded={expanded}
-              sx={{ p: 0.25 }}
-            >
-              {expanded ? (
-                <KeyboardArrowDownOutlined fontSize="small" />
-              ) : (
-                <KeyboardArrowRightOutlined fontSize="small" />
-              )}
-            </IconButton>
             <Typography
               component="h2"
               sx={{
                 color: "text.primary",
                 fontWeight: 600,
                 fontSize: "0.9375rem",
-                overflowWrap: "anywhere",
+                minWidth: 0,
+                overflowWrap: "break-word",
               }}
             >
               {sprint.name}
@@ -164,28 +155,17 @@ export default function SprintSection({
             >
               {SPRINT_STATUS_LABELS[sprint.status]}
             </Box>
+            <Typography variant="body2" sx={{ flexBasis: { xs: "100%", md: "auto" }, ml: { md: 1 } }}>
+              {[dates, `${todos.length} ${todos.length === 1 ? "todo" : "todos"}`, formatPoints(totalPoints)]
+                .filter((part) => part !== null)
+                // Lines break between the parts, never inside "10 pts".
+                .map((part) => part.replaceAll(" ", "\u00a0"))
+                .join(" · ")}
+            </Typography>
           </Stack>
-          <Typography
-            variant="body2"
-            sx={{ pl: { xs: 4, md: 0 } }}
-          >
-            {[dates, `${todos.length} ${todos.length === 1 ? "todo" : "todos"}`, formatPoints(totalPoints)]
-              .filter(Boolean)
-              .join(" · ")}
-          </Typography>
-         
         </Stack>
 
-        <Stack
-          direction="row"
-          spacing={0.75}
-          sx={{
-            alignItems: "center",
-            justifyContent: { xs: "flex-start", md: "flex-end" },
-            flexShrink: 0,
-            pl: { xs: 4, md: 0 },
-          }}
-        >
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", flexShrink: 0 }}>
           <Tooltip
             title={
               activeSprintExists
