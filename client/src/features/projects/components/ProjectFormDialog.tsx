@@ -18,6 +18,7 @@ import { useCreateProject } from '../../../hooks/projects/useCreateProject';
 import { useUpdateProject } from '../../../hooks/projects/useUpdateProject';
 import { FormTextField } from '../../../components/form/FormFields';
 import { applyServerErrors } from '../../../lib/forms';
+import { toast } from '../../../lib/toast';
 import {
   PROJECT_FORM_FIELDS,
   projectFormDefaults,
@@ -83,8 +84,10 @@ function ProjectForm({ project, onClose, createMutation, updateMutation }: Proje
       const data = toProjectRequest(values);
       if (project) {
         await updateMutation.mutateAsync({ projectId: project.id, data });
+        toast.success(`${values.name} updated.`);
       } else {
         const response = await createMutation.mutateAsync(data);
+        toast.success(`${response.project.name} created.`);
         navigate(`/projects/${response.project.id}/backlog`);
       }
       onClose();

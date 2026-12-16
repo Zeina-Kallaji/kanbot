@@ -57,6 +57,7 @@ export function useTodoDetails(projectId: string) {
   async function save(data: UpdateTodoRequest) {
     if (!selected) return;
     await updateTodoMutation.mutateAsync({ projectId, todoId: selected.todo.id, data });
+    toast.success(`${selected.todo.key} updated.`);
   }
 
   /** Optimistic: the dialog closes at once; the todo comes back if the request fails. */

@@ -200,20 +200,23 @@ export default function BacklogPage() {
   const closeSprintDialog = () => setSprintDialog(null);
 
   async function handleCreateSprint(data: CreateSprintRequest) {
-    await sprintMutations.create.mutateAsync({
+    const { sprint } = await sprintMutations.create.mutateAsync({
       projectId,
       data: { ...data, name: data.name?.trim() || nextSprintName(allSprints) },
     });
+    toast.success(`${sprint.name} created.`);
   }
 
   async function handleEditSprint(data: UpdateSprintRequest) {
     if (!sprintDialog?.sprint) return;
-    await sprintMutations.update.mutateAsync({ projectId, sprintId: sprintDialog.sprint.id, data });
+    const { sprint } = await sprintMutations.update.mutateAsync({ projectId, sprintId: sprintDialog.sprint.id, data });
+    toast.success(`${sprint.name} updated.`);
   }
 
   async function handleStartSprint(data: StartSprintRequest) {
     if (!sprintDialog?.sprint) return;
-    await sprintMutations.start.mutateAsync({ projectId, sprintId: sprintDialog.sprint.id, data });
+    const { sprint } = await sprintMutations.start.mutateAsync({ projectId, sprintId: sprintDialog.sprint.id, data });
+    toast.success(`${sprint.name} started.`);
     navigate(`/projects/${projectId}/board`);
   }
 

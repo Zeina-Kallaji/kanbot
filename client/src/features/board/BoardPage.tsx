@@ -139,6 +139,7 @@ export default function BoardPage() {
       data,
     });
     setCompleteDialogOpen(false);
+    toast.success(`${sprint.name} completed.`);
     if (response.summaryError) {
       toast.error(response.summaryError);
     }
