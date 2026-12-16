@@ -2,6 +2,8 @@
 
 Kanbot is an Agile task-management application for organizing work around projects, backlogs, and sprints. This directory contains its React and TypeScript single-page application.
 
+Live demo: <https://kanbot-tan.vercel.app> (see [Demo mode](#demo-mode)).
+
 ## Project Overview
 
 Kanbot's main workflow is:
@@ -9,7 +11,7 @@ Kanbot's main workflow is:
 1. Select or create a project.
 2. Organize work in the project's backlog, including todo type, priority, and story points.
 3. Group todos into planned sprints and start a sprint.
-4. Track sprint work on the board through **To do**, **In progress**, **In review**, and **Done**.
+4. Track sprint work on the board through **To do**, **In progress**, **In review**, and **Done**, one column at a time.
 5. Review sprint progress and completion history.
 
 The client also integrates with the backend's AI endpoints for todo generation, sprint planning, sprint summaries, and an AI chat assistant. AI behavior depends on backend configuration; the client displays when the backend reports that it is using its mock mode.
@@ -31,8 +33,7 @@ The client also integrates with the backend's AI endpoints for todo generation, 
 | react-markdown | Rendering assistant and sprint-summary responses | Displays formatted AI responses as Markdown without enabling raw HTML rendering. |
 | Sonner | Toast notifications | Provides concise feedback for actions and session events. |
 | Emotion | MUI styling engine | Supports MUI's theme-aware `sx` and component styling. |
-
-Axios and Zustand are present in the dependency manifest but are not used by the current client implementation, so they are not part of the active architecture described here.
+| Vitest, Testing Library and MSW | Unit and component tests | Tests use the app the way a person does, with API calls answered by a mock server. |
 
 ## UI Library and Design Decisions
 
@@ -55,13 +56,17 @@ An inline initialization script in `index.html` sets the initial document theme 
 
 Kanbot's brand uses a deep blue as its primary accent, with neutral surfaces and restrained borders. Dark mode uses neutral graphite surfaces (page, then panels and columns, then cards and dialogs) and keeps blue for actions, selection, and links. Filled controls use the `primaryFill` and `errorFill` tokens with white text, because `primary.main` is a light text color in dark mode.
 
-Todo type and priority colors are centralized in the theme and consumed by the shared `TodoLabels` component. Task, Story, and Bug have distinct type colors; Urgent, High, Medium, and Low use distinct priority colors. Light mode retains its pastel labels, including the softer coral for Urgent. Dark mode gives every label the same quiet gray background and lets the text and icon carry the color. Destructive actions use the separate MUI error palette.
+Todo type and priority colors are centralized in the theme and consumed by the shared `TodoLabels` component. Task, Story, and Bug have distinct type colors; Urgent, High, Medium, and Low use distinct priority colors. Light mode retains its pastel labels, including the softer coral for Urgent. Dark mode gives every label the same quiet gray background and lets the text and icon carry the color. The icon and text stay centered when a list gives every badge the same width.
+
+Red is kept for actions that lose data, such as deleting a todo or resetting the demo. Logging out loses nothing, so its button uses the primary color.
 
 Inter is the preferred font, with system font fallbacks. The theme sets a consistent heading and body type scale, a six-pixel MUI spacing unit, and shared shape and component defaults. Reusable components such as dialogs, loading/error states, page headers, and labels keep common interface patterns consistent while allowing feature-specific content.
 
 ### Responsive layout and usability
 
-MUI breakpoints and responsive `sx` values adapt the sidebar, headers, forms, dialogs, sprint views, and board layout to narrower screens. The authenticated layout uses a permanent sidebar on larger screens and a temporary navigation drawer with a compact header on mobile. Backlog and sprint lists use wrapping/grid layouts; board columns adapt to the available viewport rather than requiring one fixed desktop arrangement.
+MUI breakpoints and responsive `sx` values adapt the sidebar, headers, forms, dialogs, sprint views, and board layout to narrower screens. The authenticated layout uses a permanent sidebar on larger screens and a temporary navigation drawer with a compact header on mobile. Backlog and sprint lists use wrapping/grid layouts; board columns adapt to the available viewport rather than requiring one fixed desktop arrangement. On phones the backlog filters and actions share their rows equally.
+
+On phones, confirmations open in the middle of the screen, short forms open as a sheet at the bottom, and the larger dialogs (todo details and the AI tools) fill the screen.
 
 The app includes semantic controls and labels, keyboard-focus styling, accessible names for icon controls, confirmation dialogs for destructive actions, and a keyboard sensor for board drag-and-drop. Touch dragging uses a press-and-hold activation constraint so ordinary movement is less likely to start a drag immediately.
 
@@ -71,7 +76,7 @@ The theme toggle is a sun/moon switch. It sits beside the logo in the sidebar on
 
 ## Main Features and Implementation Status
 
-The following features are implemented in the current client and are backed by API modules and feature views. Their ability to load or persist data requires a compatible backend.
+The following features are implemented in the current client and are backed by API modules and feature views. They need a compatible backend, or [demo mode](#demo-mode).
 
 | Feature | Current client capability |
 |---|---|
@@ -80,7 +85,7 @@ The following features are implemented in the current client and are backed by A
 | Backlog | Browse and search backlog todos, filter by priority/type, quickly create todos, and open todo details for editing. Planned sprint sections are also shown from the backlog view. |
 | Todo management | Create, edit, move/reorder, and delete todos; set type, priority, status, and story points. The backlog and board share todo details and label components. |
 | Sprint management | Create, edit, delete, and start planned sprints; view sprint details and complete active sprints. |
-| Active sprint board | View work in four status columns, drag todos between statuses, open todo details, and review sprint progress. |
+| Active sprint board | View work in four status columns, drag todos one status at a time, forward or back, open todo details, and review sprint progress. |
 | Sprint history and statistics | Select sprints and review dates, completion statistics, todo details, and available summaries. |
 | AI assistance | Request todo drafts, choose drafts to add to the backlog, request sprint plans and create a sprint from a plan, chat with the assistant, and generate or view sprint summaries. |
 | Themes and responsive UI | Switch between light and dark modes and use the project, backlog, sprint, and board views at smaller and larger screen sizes. |
@@ -91,7 +96,7 @@ AI calls are made to backend endpoints; the frontend does not call an AI provide
 
 - Node.js **20.19+** or **22.12+** is required by the installed Vite 8 toolchain. The server package also specifies Node.js 20 or newer.
 - npm, used with the checked-in `package-lock.json`.
-- The Kanbot backend running for authentication and API-backed project, todo, sprint, and AI features.
+- The Kanbot backend running, unless you use [demo mode](#demo-mode).
 - Internet access is needed to load Inter from Google Fonts unless the font is otherwise available through the browser cache or network environment.
 
 The client uses `VITE_API_URL` as its API base URL. If it is unset, the code defaults to `http://localhost:4000/api`. Create `client/.env` when you need to point the client at another backend:
@@ -129,6 +134,15 @@ npm run dev
 
 The backend's AI provider settings are server-side. The backend documentation describes its built-in mock mode when no AI key is configured; real model-backed requests require appropriate backend configuration. Do not copy backend secrets into the frontend.
 
+## Demo Mode
+
+With `VITE_DEMO_MODE=true` the app runs without a backend. `src/demo/` answers every API call in the browser with the same rules as the server, and keeps the data in `localStorage`. AI answers come from simple rules, and the assistant shows a small "Mock AI" label.
+
+- The login page offers a sample project, with no account needed.
+- A one-line notice on every signed-in page says where the data is saved, links to the source code, and can reset the sample data after a confirmation.
+
+Production builds turn it on in `.env.production`, which is what the live demo uses. To deploy against a real backend, set it to `false` and set `VITE_API_URL`. To try it with `npm run dev`, set it to `true` in `client/.env.local`.
+
 ## Build and Validation
 
 Run these commands from `client/`:
@@ -137,9 +151,12 @@ Run these commands from `client/`:
 |---|---|
 | `npm run build` | Runs the TypeScript project build (`tsc -b`) and creates the production Vite bundle in `dist/`. |
 | `npm run lint` | Runs ESLint across the client. |
+| `npm run typecheck` | Runs the TypeScript project build on its own. |
+| `npm test` | Runs the unit and component tests once (`npm run test:watch` reruns them on changes). |
+| `npm run coverage` | Runs the tests and writes a coverage report to `coverage/`. |
 | `npm run preview` | Serves the already-built production bundle locally for preview. |
 
-There is no frontend test script or frontend test runner configured in `client/package.json`.
+Tests sit next to the code they cover (`*.test.ts` and `*.test.tsx`), with shared helpers in `src/test/`. GitHub Actions runs lint, typecheck, tests, and build for client changes on `main` and in pull requests (`.github/workflows/client.yml`).
 
 ## Project Structure
 
@@ -150,6 +167,7 @@ client/
 │   ├── api/                # Fetch wrapper and auth/project/todo/sprint/AI API functions
 │   ├── components/         # Shared controls, labels, dialogs, and layout components
 │   │   └── layout/         # Headers, sidebar-related elements, and toast integration
+│   ├── demo/               # Demo mode: in-browser API, sample data, and notice
 │   ├── features/           # Feature screens and feature-specific components
 │   │   ├── ai/
 │   │   ├── auth/
@@ -161,6 +179,7 @@ client/
 │   ├── layouts/            # Authenticated and root layout components
 │   ├── lib/                # Shared utilities, including toast helpers
 │   ├── pages/              # Standalone route pages such as not-found
+│   ├── test/               # Test setup, fixtures, and mock server
 │   ├── theme/              # MUI theme, palette typing, and theme mode state
 │   ├── types/              # Shared API and domain types
 │   ├── main.tsx            # React entry point and top-level providers
@@ -187,13 +206,10 @@ The AI interface is a client for the backend's AI routes. Model provider configu
 
 ## Known Issues and Limitations
 
-- No frontend test command or automated frontend test suite is configured in the client package.
-- API-dependent functionality requires the backend to be running and reachable at the configured API URL.
+- There are unit and component tests, but no end-to-end tests.
+- Outside demo mode, the app requires the backend to be running and reachable at the configured API URL.
 - AI output depends on backend mode and configuration; mock mode is not the same as a live model response.
 - The client code does not persist the AI chat transcript as conversation history.
 
 No other confirmed frontend functional issues are documented here. Browser compatibility beyond the supported Node/Vite development toolchain has not been specified by the client project.
 
-## License
-
-This project is part of the Kanbot application. See the main repository for license information.
