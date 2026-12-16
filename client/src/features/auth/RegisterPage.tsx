@@ -232,9 +232,6 @@ export default function RegisterPage() {
                 sx={{
                   fontWeight: 500,
                   textDecoration: 'none',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                  },
                 }}
               >
                 Log in

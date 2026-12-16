@@ -207,9 +207,6 @@ export default function LoginPage() {
                 sx={{
                   fontWeight: 500,
                   textDecoration: 'none',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                  },
                 }}
               >
                 Create one
