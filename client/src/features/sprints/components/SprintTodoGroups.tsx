@@ -40,10 +40,10 @@ function TodoRow({ todo, onOpen }: { todo: Todo; onOpen: () => void }) {
         sx={{
           gridColumn: { xs: '2', sm: 'auto' },
           alignItems: 'center',
-          gap: '6px',
+          gap: '10px',
           // Same widths on every row, so the badges line up in columns.
-          '& > :nth-of-type(1)': { minWidth: { sm: 72 } },
-          '& > :nth-of-type(2)': { minWidth: { sm: 84 } },
+          '& > :nth-of-type(1)': { minWidth: { sm: 76 } },
+          '& > :nth-of-type(2)': { minWidth: { sm: 90 } },
         }}
       >
         <TypeBadge type={todo.type} />

@@ -15,10 +15,11 @@ import { PRIORITY_LABELS, TYPE_LABELS } from '../lib/labels';
 const badgeSx: SxProps<Theme> = {
   display: 'inline-flex',
   alignItems: 'center',
+  // Stays centered when a list gives every badge the same width.
+  justifyContent: 'center',
   gap: '4px',
   height: 24,
-  pl: '7px',
-  pr: '10px',
+  px: '9px',
   borderRadius: 999,
   fontSize: '0.75rem',
   fontWeight: 600,
@@ -118,7 +119,7 @@ interface TodoLabelsProps {
 
 export default function TodoLabels({ type, priority }: TodoLabelsProps) {
   return (
-    <Stack direction="row" sx={{ gap: '6px', minWidth: 0, alignItems: 'center' }}>
+    <Stack direction="row" sx={{ gap: '10px', minWidth: 0, alignItems: 'center' }}>
       <TypeBadge type={type} />
       <PriorityBadge priority={priority} />
     </Stack>

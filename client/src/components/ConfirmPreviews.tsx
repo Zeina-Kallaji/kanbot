@@ -41,7 +41,7 @@ export function TodoPreview({ todo }: { todo: Todo }) {
         {todo.key}
       </Typography>
       <Typography sx={{ fontWeight: 600, mt: 0.25, mb: 1, ...clampSx }}>{todo.title}</Typography>
-      <Stack direction="row" sx={{ gap: '6px' }}>
+      <Stack direction="row" sx={{ gap: '10px' }}>
         <TypeBadge type={todo.type} />
         <PriorityBadge priority={todo.priority} />
       </Stack>

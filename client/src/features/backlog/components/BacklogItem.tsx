@@ -149,12 +149,12 @@ export function BacklogRowContent({ todo, isDraggable, compact = false, handle, 
         sx={{
           gridArea: 'meta',
           alignItems: 'center',
-          gap: '6px',
+          gap: '10px',
           minWidth: 0,
           flexWrap: 'nowrap',
           pl: { xs: isDraggable ? 3.5 : 0, md: 0 },
-          '& > :nth-of-type(1)': { minWidth: { md: 72 } },
-          '& > :nth-of-type(2)': { minWidth: { md: 84 } },
+          '& > :nth-of-type(1)': { minWidth: { md: 76 } },
+          '& > :nth-of-type(2)': { minWidth: { md: 90 } },
         }}
       >
         <TypeBadge type={todo.type} />

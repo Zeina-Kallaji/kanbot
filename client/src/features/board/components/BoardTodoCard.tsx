@@ -70,7 +70,7 @@ export function TodoCardContent({ todo, onOpen, menu }: TodoCardContentProps) {
       ) : (
         <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere', lineHeight: 1.4 }}>{todo.title}</Typography>
       )}
-      <Stack direction="row" sx={{ alignItems: 'center', gap: '6px', flexWrap: 'wrap', mt: 0.5 }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: '8px', flexWrap: 'wrap', mt: 0.5 }}>
         <TypeBadge type={todo.type} />
         <PriorityBadge priority={todo.priority} />
         <Box sx={{ flex: 1 }} />
