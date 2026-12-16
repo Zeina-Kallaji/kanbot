@@ -5,7 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AuthContext } from './AuthContext';
 import type { User } from '../../types/api';
 import { me } from '../../api/auth';
-import { setUnauthorizedCallback } from '../../api/client';
+import { ApiError, setUnauthorizedCallback } from '../../api/client';
+import ErrorState from '../../components/ErrorState';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { toast } from '../../lib/toast';
 
@@ -14,9 +15,12 @@ const TOKEN_KEY = 'kanbot_token';
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  /** Why the saved session could not be checked, when the server did not reject it. */
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const initializedRef = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+  const lastAttemptRef = useRef<number | null>(null);
   const queryClient = useQueryClient();
 
   /**
@@ -33,39 +37,42 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }, [navigate, location.pathname, location.search, queryClient]);
 
   /**
-   * Initialize authentication state on mount
-   * Uses ref to prevent double initialization in React StrictMode
+   * Restore the saved session (AUTH-3), on mount and on each retry. Only a 401
+   * ends it; when the server is down the token is kept and the user can retry.
+   * The ref prevents a second request in React StrictMode.
    */
   useEffect(() => {
-    // Prevent double initialization in StrictMode development
-    if (initializedRef.current) {
-      return;
-    }
-    initializedRef.current = true;
+    if (lastAttemptRef.current === attempt) return;
+    lastAttemptRef.current = attempt;
 
-    const initializeAuth = async () => {
-      const token = localStorage.getItem(TOKEN_KEY);
-      
-      if (!token) {
+    const restoreSession = async () => {
+      if (!localStorage.getItem(TOKEN_KEY)) {
         setIsLoading(false);
         return;
       }
-
       try {
         const response = await me();
         setUser(response.user);
       } catch (error) {
-        // Token is invalid or expired - clear it
-        console.error('Auth initialization failed:', error);
-        localStorage.removeItem(TOKEN_KEY);
-        setUser(null);
+        if (error instanceof ApiError && error.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          setUser(null);
+        } else {
+          setRestoreError(error instanceof Error ? error.message : 'Please try again.');
+        }
       } finally {
         setIsLoading(false);
       }
     };
 
-    initializeAuth();
-  }, []); // Empty deps - run only once on mount
+    void restoreSession();
+  }, [attempt]);
+
+  const retryRestore = () => {
+    setRestoreError(null);
+    setIsLoading(true);
+    setAttempt((current) => current + 1);
+  };
 
   /**
    * Register unauthorized callback with API client
@@ -96,6 +103,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return <LoadingSpinner fullPage message="Loading your session..." />;
+  }
+
+  if (restoreError) {
+    return <ErrorState title="Couldn't load your session" message={restoreError} onRetry={retryRestore} />;
   }
 
   return (
