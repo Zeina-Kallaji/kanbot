@@ -227,7 +227,18 @@ export default function PlanSprintDialog({ projectId, open, onClose, onCreated }
               Suggest again
             </AiButton>
           )}
-          {!showPlan && suggest.error && <Alert severity="error">{suggest.error.message}</Alert>}
+          {!showPlan && suggest.error && (
+            <Alert
+              severity="error"
+              action={
+                <Button color="inherit" size="small" onClick={() => void handleSuggest()}>
+                  Try again
+                </Button>
+              }
+            >
+              {suggest.error.message}
+            </Alert>
+          )}
         </Stack>
 
         {showPlan && (
