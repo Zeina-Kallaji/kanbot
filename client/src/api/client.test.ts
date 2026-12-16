@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API, server } from '../test/server';
-import { ApiError, api, fieldErrors, setUnauthorizedCallback } from './client';
+import { ApiError, api, setUnauthorizedCallback } from './client';
 
 const unauthorized = () =>
   HttpResponse.json(
@@ -54,7 +54,7 @@ describe('api client', () => {
 
     const error = await caught(api.post('/projects', {}));
     expect(error).toMatchObject({ status: 400, code: 'VALIDATION_ERROR', message: 'Invalid request' });
-    expect(fieldErrors(error)).toEqual({ name: 'Name is required' });
+    expect(error.details).toEqual([{ path: 'name', message: 'Name is required' }]);
   });
 
   it('uses a readable message when the error body is not JSON', async () => {

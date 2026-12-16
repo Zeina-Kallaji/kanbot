@@ -11,11 +11,12 @@ import {
   TextField,
   Button,
   Link,
+  Alert,
   Stack,
 } from '@mui/material';
 import { useAuth } from './AuthContext';
 import { register as apiRegister } from '../../api/auth';
-import { ApiError, fieldErrors } from '../../api/client';
+import { applyServerErrors } from '../../lib/forms';
 import { FloatingThemeToggle } from '../../components/ThemeToggle';
 import { useThemeMode } from '../../theme/useThemeMode';
 
@@ -37,6 +38,9 @@ const registerSchema = z.object({
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
+/** Field names the server may report errors for. */
+const REGISTER_FIELDS = ['name', 'email', 'password'] as const;
+
 /**
  * RegisterPage Component
  * 
@@ -46,6 +50,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
  * - Client-side validation with zod (all required, valid email, password ≥8 chars, passwords match)
  * - Server validation errors show under matching fields
  * - 409 conflict (duplicate email) shows under email field
+ * - Any other error shows above the form
  * - Loading state prevents double submission
  * - Auto-login on success, redirect to /projects
  * - Link to login page
@@ -58,6 +63,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
  * - On success, user is signed in and goes to /projects
  */
 export default function RegisterPage() {
+  const [serverError, setServerError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { mode } = useThemeMode();
   const { login: authLogin } = useAuth();
@@ -73,6 +79,7 @@ export default function RegisterPage() {
   });
 
   async function onSubmit(data: RegisterFormData) {
+    setServerError(null);
     setIsLoading(true);
 
     try {
@@ -90,31 +97,9 @@ export default function RegisterPage() {
       // Navigate to projects page
       navigate('/projects', { replace: true });
     } catch (error) {
-      if (error instanceof ApiError) {
-        // Map server validation errors to form fields
-        const errors = fieldErrors(error);
-        
-        // Set errors on matching fields
-        Object.entries(errors).forEach(([field, message]) => {
-          setError(field as keyof RegisterFormData, {
-            type: 'server',
-            message,
-          });
-        });
-
-        // If no field-specific errors, it's a general error
-        if (Object.keys(errors).length === 0) {
-          setError('root', {
-            type: 'server',
-            message: error.message,
-          });
-        }
-      } else {
-        setError('root', {
-          type: 'server',
-          message: 'An unexpected error occurred. Please try again.',
-        });
-      }
+      setServerError(
+        applyServerErrors(error, setError, REGISTER_FIELDS, 'An unexpected error occurred. Please try again.')
+      );
     } finally {
       setIsLoading(false);
     }
@@ -164,6 +149,13 @@ export default function RegisterPage() {
           <Typography variant="h2" sx={{ mb: 3, textAlign: 'center' }}>
             Create your account
           </Typography>
+
+          {/* Errors that belong to no field, e.g. the server is unreachable */}
+          {serverError && (
+            <Alert severity="error" sx={{ mb: 3 }}>
+              {serverError}
+            </Alert>
+          )}
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <Stack spacing={2.5}>

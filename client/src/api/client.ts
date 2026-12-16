@@ -13,16 +13,6 @@ export class ApiError extends Error {
   }
 }
 
-export function fieldErrors(error: unknown): Record<string, string> {
-  if (error instanceof ApiError && error.details) {
-    return error.details.reduce((acc, detail) => {
-      acc[detail.path] = detail.message;
-      return acc;
-    }, {} as Record<string, string>);
-  }
-  return {};
-}
-
 let onUnauthorizedCallback: (() => void) | null = null;
 
 export function setUnauthorizedCallback(callback: () => void) {
