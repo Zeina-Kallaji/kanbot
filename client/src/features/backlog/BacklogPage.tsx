@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { useQueries } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ import { BacklogSkeleton } from '../../components/Skeletons';
 import { DROPPING_CLASS, dropAnimation } from '../../lib/dragMotion';
 import { toast } from '../../lib/toast';
 import { TODO_PRIORITIES, TODO_TYPES } from '../../types/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ErrorState from '../../components/ErrorState';
 import { useSprints } from '../../hooks/sprints/useSprints';
@@ -87,7 +88,9 @@ export default function BacklogPage() {
   const setParam = (key: string, value: string) =>
     updateParams((params) => (value ? params.set(key, value) : params.delete(key)));
   const clearFilters = () => updateParams((params) => ['q', 'priority', 'type'].forEach((key) => params.delete(key)));
-  const deferredSearch = useDeferredValue(search);
+  // One request when typing pauses, not one per key (NFR-6). Clearing the search applies at once.
+  const debouncedSearch = useDebouncedValue(search);
+  const appliedSearch = search ? debouncedSearch : '';
   const filtersActive = Boolean(search.trim() || priority || type);
 
   // Dialog state
@@ -99,7 +102,7 @@ export default function BacklogPage() {
   const allTodosQuery = useTodos(projectId, { sprintId: 'backlog' });
   const filteredTodosQuery = useTodos(projectId, {
     sprintId: 'backlog',
-    search: deferredSearch || undefined,
+    search: appliedSearch || undefined,
     priority: priority || undefined,
     type: type || undefined,
   });
@@ -239,7 +242,7 @@ export default function BacklogPage() {
           search={search}
           priority={priority}
           type={type}
-          isSearching={filteredTodosQuery.isPlaceholderData || (filtersActive && search !== deferredSearch)}
+          isSearching={filteredTodosQuery.isPlaceholderData || (filtersActive && search !== appliedSearch)}
           onSearchChange={(value) => setParam('q', value)}
           onPriorityChange={(value) => setParam('priority', value)}
           onTypeChange={(value) => setParam('type', value)}
