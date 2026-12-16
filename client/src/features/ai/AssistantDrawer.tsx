@@ -104,7 +104,7 @@ function MentionedTodo({ todo, onOpen }: { todo: Todo; onOpen: () => void }) {
       <Typography component="span" sx={{ display: 'block', fontWeight: 600, lineHeight: 1.4, mb: 0.75, overflowWrap: 'anywhere' }}>
         {todo.title}
       </Typography>
-      <Stack component="span" direction="row" sx={{ alignItems: 'center', gap: '6px' }}>
+      <Stack component="span" direction="row" sx={{ alignItems: 'center', gap: '10px' }}>
         <TypeBadge type={todo.type} />
         <PriorityBadge priority={todo.priority} />
         <Typography component="span" variant="caption" color="textSecondary" sx={{ ml: 'auto', fontWeight: 500 }}>
@@ -281,12 +281,9 @@ export default function AssistantDrawer({
           </Typography>
           {aiStatusQuery.data?.mode === 'mock' && (
             <Tooltip title="Answers come from simple rules, not a real AI model">
-              <Box
-                component="span"
-                sx={{ ml: 1, px: 1, borderRadius: 999, bgcolor: 'warning.light', color: 'warning.main', fontSize: '0.75rem', fontWeight: 600, lineHeight: '22px' }}
-              >
+              <Typography component="span" variant="caption" color="textSecondary" sx={{ ml: 0.75 }}>
                 Mock AI
-              </Box>
+              </Typography>
             </Tooltip>
           )}
           <Box sx={{ flex: 1 }} />
